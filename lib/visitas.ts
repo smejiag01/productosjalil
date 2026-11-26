@@ -71,6 +71,9 @@ const datosNegocio = {
   observaciones: textoOpcional(2000),
 };
 
+/** Corrección de una visita desde el panel del admin. */
+export const esquemaEdicionVisita = z.object(datosNegocio);
+
 export const esquemaOperacion = z.discriminatedUnion("tipo", [
   z.object({
     tipo: z.literal("iniciar_jornada"),

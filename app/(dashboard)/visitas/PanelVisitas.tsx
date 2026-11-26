@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ModalCliente from "@/app/(dashboard)/clientes/ModalCliente";
+import FormularioVisita, { type DatosVisita } from "@/app/vendedor/FormularioVisita";
 import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -19,6 +20,7 @@ import {
   Clock,
   Download,
   MapPin,
+  Pencil,
   Phone,
   PhoneCall,
   Store,
@@ -45,6 +47,9 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
   const [seleccionId, setSeleccionId] = useState<string | null>(null);
   const [visitaACliente, setVisitaACliente] = useState<VisitaPanel | null>(null);
   const [enviandoId, setEnviandoId] = useState<string | null>(null);
+  const [visitaEditando, setVisitaEditando] = useState<VisitaPanel | null>(null);
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const [errorEdicion, setErrorEdicion] = useState("");
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
 
@@ -94,6 +99,39 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
       setError("Error de conexión. Intenta de nuevo.");
     } finally {
       setEnviandoId(null);
+    }
+  }
+
+  async function guardarEdicion(visita: VisitaPanel, datos: DatosVisita) {
+    setError("");
+    setAviso("");
+    setErrorEdicion("");
+    setGuardandoEdicion(true);
+    try {
+      const res = await fetch(`/api/visitas/${visita.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nicho: datos.nicho,
+          nombre_empresa: datos.nombre_empresa,
+          direccion: datos.direccion,
+          telefono: datos.telefono,
+          contacto: datos.contacto,
+          observaciones: datos.observaciones,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setErrorEdicion(data.error || "No se pudo guardar");
+        return;
+      }
+      setVisitaEditando(null);
+      setAviso(`Visita a ${datos.nombre_empresa} actualizada.`);
+      router.refresh();
+    } catch {
+      setErrorEdicion("Error de conexión. Intenta de nuevo.");
+    } finally {
+      setGuardandoEdicion(false);
     }
   }
 
@@ -307,6 +345,19 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
                                 <span className="text-sm text-ink-500">Sin ubicación</span>
                               )}
 
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                aria-label={`Editar la visita a ${v.nombreEmpresa}`}
+                                onClick={() => {
+                                  setErrorEdicion("");
+                                  setVisitaEditando(v);
+                                }}
+                              >
+                                <Pencil aria-hidden="true" className="h-4 w-4" />
+                                Editar
+                              </Button>
+
                               {v.clienteId ? (
                                 <Link href={`/clientes/${v.clienteId}`}>
                                   <Badge tone="ok" icon={<CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />}>
@@ -347,6 +398,24 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
             ))}
           </div>
         </>
+      )}
+
+      {visitaEditando && (
+        <FormularioVisita
+          key={visitaEditando.id}
+          inicial={{
+            nicho: visitaEditando.nicho,
+            nombre_empresa: visitaEditando.nombreEmpresa,
+            direccion: visitaEditando.direccion ?? "",
+            telefono: visitaEditando.telefono ?? "",
+            contacto: visitaEditando.contacto ?? "",
+            observaciones: visitaEditando.observaciones ?? "",
+          }}
+          guardando={guardandoEdicion}
+          errorGuardar={errorEdicion}
+          onCerrar={() => setVisitaEditando(null)}
+          onGuardar={(datos) => guardarEdicion(visitaEditando, datos)}
+        />
       )}
 
       {visitaACliente && (

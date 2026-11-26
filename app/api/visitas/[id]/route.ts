@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { esquemaEdicionVisita } from "@/lib/visitas";
 
-const esquema = z.object({ cliente_id: z.uuid().nullable() });
+const esquemaCliente = z.object({ cliente_id: z.uuid().nullable() });
 
-/** Enlaza (o desenlaza) una visita con el cliente que se creó a partir de ella. */
+/**
+ * Con `cliente_id`: enlaza (o desenlaza) la visita con el cliente creado a
+ * partir de ella. Sin él: corrige los datos del negocio (la hora y la
+ * ubicación de la visita nunca se modifican).
+ */
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
@@ -15,15 +20,29 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     return NextResponse.json({ success: false, error: "Visita no encontrada" }, { status: 404 });
   }
 
-  const body = esquema.safeParse(await request.json().catch(() => null));
-  if (!body.success) {
-    return NextResponse.json({ success: false, error: "Datos inválidos" }, { status: 400 });
-  }
+  const crudo: unknown = await request.json().catch(() => null);
+  const enlaza = !!crudo && typeof crudo === "object" && "cliente_id" in crudo;
 
   try {
     const visita = await prisma.visitas.findUnique({ where: { id }, select: { id: true } });
     if (!visita) {
       return NextResponse.json({ success: false, error: "Visita no encontrada" }, { status: 404 });
+    }
+    if (!enlaza) {
+      const edicion = esquemaEdicionVisita.safeParse(crudo);
+      if (!edicion.success) {
+        return NextResponse.json(
+          { success: false, error: edicion.error.issues[0]?.message ?? "Datos inválidos" },
+          { status: 400 }
+        );
+      }
+      await prisma.visitas.update({ where: { id }, data: edicion.data });
+      return NextResponse.json({ success: true, data: { id } });
+    }
+
+    const body = esquemaCliente.safeParse(crudo);
+    if (!body.success) {
+      return NextResponse.json({ success: false, error: "Datos inválidos" }, { status: 400 });
     }
     if (body.data.cliente_id) {
       const cliente = await prisma.clientes.findUnique({

@@ -31,11 +31,15 @@ export default function FormularioVisita({
   onCerrar,
   onGuardar,
   inicial,
+  guardando,
+  errorGuardar,
 }: {
   onCerrar: () => void;
   onGuardar: (datos: DatosVisita) => void;
   /** Con datos = editar una visita ya registrada (hora y ubicación no cambian). */
   inicial?: Omit<DatosVisita, "ubicacion">;
+  guardando?: boolean;
+  errorGuardar?: string;
 }) {
   const editando = !!inicial;
   const nichoConocido = !!inicial && (NICHOS as readonly string[]).includes(inicial.nicho);
@@ -95,13 +99,14 @@ export default function FormularioVisita({
           <Button variant="secondary" size="xl" onClick={onCerrar}>
             Cancelar
           </Button>
-          <Button type="submit" form={idFormulario} size="xl" leftIcon={<Check aria-hidden="true" className="h-5 w-5" />}>
+          <Button type="submit" form={idFormulario} size="xl" loading={guardando} leftIcon={<Check aria-hidden="true" className="h-5 w-5" />}>
             {editando ? "Guardar cambios" : "Guardar visita"}
           </Button>
         </>
       }
     >
       <form id={idFormulario} onSubmit={enviar} className="space-y-4">
+        {errorGuardar && <Alert tone="error">{errorGuardar}</Alert>}
         {!editando && (
         <div
           role="status"

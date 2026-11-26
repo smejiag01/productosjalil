@@ -167,13 +167,20 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
           // Jornada local abierta pero ya cerrada en el servidor y nada pendiente: se descarta
           if (!servidor.jornada && prev.cola.length === 0) return { ...prev, ultimaCiudad, jornada: null };
           if (servidor.jornada && servidor.jornada.id === prev.jornada.id) {
-            const enServidor = new Set(servidor.jornada.visitas.map((v) => v.id));
+            const enServidor = new Map(servidor.jornada.visitas.map((v) => [v.id, v]));
+            const sinEnviar = new Set(
+              prev.cola.filter((op) => op.tipo === "visita" || op.tipo === "editar_visita").map((op) => String(op.id))
+            );
             const locales = new Set(prev.jornada.visitas.map((v) => v.id));
             const deOtroLado = servidor.jornada.visitas
               .filter((v) => !locales.has(v.id))
               .map((v) => ({ ...v, sincronizada: true }));
             const visitas = [...prev.jornada.visitas, ...deOtroLado]
-              .map((v) => (enServidor.has(v.id) ? { ...v, sincronizada: true } : v))
+              .map((v) => {
+                const remota = enServidor.get(v.id);
+                if (!remota) return v;
+                return sinEnviar.has(v.id) ? { ...v, sincronizada: true } : { ...remota, sincronizada: true };
+              })
               .sort((a, b) => b.registrada_at.localeCompare(a.registrada_at));
             return { ...prev, ultimaCiudad, jornada: { ...prev.jornada, visitas } };
           }
