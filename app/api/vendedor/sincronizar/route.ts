@@ -14,7 +14,7 @@ interface Resultado {
 
 /**
  * Recibe, en orden, lo que el vendedor registró (aunque haya sido sin señal):
- * iniciar jornada, visitas y finalizar jornada. Es idempotente: los ids los
+ * iniciar jornada, visitas, correcciones y finalizar jornada. Es idempotente: los ids los
  * genera el celular, así que reenviar la misma operación no duplica nada.
  */
 export async function POST(request: NextRequest) {
@@ -94,6 +94,27 @@ async function aplicar(op: OperacionVisitas, vendedorId: string): Promise<Result
         precision_m: op.precision_m ?? null,
       }],
       skipDuplicates: true,
+    });
+    return { id: op.id, ok: true };
+  }
+
+  if (op.tipo === "editar_visita") {
+    const visita = await prisma.visitas.findUnique({ where: { id: op.id }, select: { vendedor_id: true } });
+    // La visita viaja antes en la cola; si aún no llegó, se reintenta.
+    if (!visita) return { id: op.id, ok: false, error: "La visita todavía no está registrada" };
+    if (visita.vendedor_id !== vendedorId) {
+      return { id: op.id, ok: false, descartar: true, error: "Visita inválida" };
+    }
+    await prisma.visitas.update({
+      where: { id: op.id },
+      data: {
+        nicho: op.nicho,
+        nombre_empresa: op.nombre_empresa,
+        direccion: op.direccion,
+        telefono: op.telefono,
+        contacto: op.contacto,
+        observaciones: op.observaciones,
+      },
     });
     return { id: op.id, ok: true };
   }

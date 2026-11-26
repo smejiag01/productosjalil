@@ -60,6 +60,17 @@ describe("esquemaOperacion", () => {
     expect(esquemaOperacion.safeParse({ tipo: "otra_cosa", id: ID }).success).toBe(false);
   });
 
+  it("valida la corrección de una visita sin pedir hora ni ubicación", () => {
+    const r = esquemaOperacion.safeParse({ tipo: "editar_visita", id: ID, nicho: "Asadero", nombre_empresa: " El Fogón ", telefono: "" });
+    expect(r.success).toBe(true);
+    if (r.success && r.data.tipo === "editar_visita") {
+      expect(r.data.nombre_empresa).toBe("El Fogón");
+      expect(r.data.telefono).toBeNull();
+      expect("registrada_at" in r.data).toBe(false);
+    }
+    expect(esquemaOperacion.safeParse({ tipo: "editar_visita", id: ID, nicho: "Asadero", nombre_empresa: "" }).success).toBe(false);
+  });
+
   it("rechaza coordenadas fuera de rango", () => {
     expect(esquemaOperacion.safeParse({ tipo: "finalizar_jornada", id: JORNADA, fin_at: ahoraIso, lat: 120, lng: 0 }).success).toBe(false);
   });

@@ -61,6 +61,16 @@ const coordenadas = {
   lng: z.number().min(-180).max(180).optional().nullable(),
 };
 
+/** Datos del negocio que el vendedor escribe (y puede corregir). */
+const datosNegocio = {
+  nicho: z.string().trim().min(2, "Elige el tipo de negocio").max(60),
+  nombre_empresa: z.string().trim().min(2, "Escribe el nombre del negocio").max(160),
+  direccion: textoOpcional(300),
+  telefono: textoOpcional(40),
+  contacto: textoOpcional(120),
+  observaciones: textoOpcional(2000),
+};
+
 export const esquemaOperacion = z.discriminatedUnion("tipo", [
   z.object({
     tipo: z.literal("iniciar_jornada"),
@@ -74,14 +84,15 @@ export const esquemaOperacion = z.discriminatedUnion("tipo", [
     id: z.uuid(),
     jornada_id: z.uuid(),
     registrada_at: instante,
-    nicho: z.string().trim().min(2, "Elige el tipo de negocio").max(60),
-    nombre_empresa: z.string().trim().min(2, "Escribe el nombre del negocio").max(160),
-    direccion: textoOpcional(300),
-    telefono: textoOpcional(40),
-    contacto: textoOpcional(120),
-    observaciones: textoOpcional(2000),
+    ...datosNegocio,
     precision_m: z.number().min(0).max(100_000).optional().nullable(),
     ...coordenadas,
+  }),
+  // Corrige una visita ya registrada. La hora y la ubicación originales no cambian.
+  z.object({
+    tipo: z.literal("editar_visita"),
+    id: z.uuid(),
+    ...datosNegocio,
   }),
   z.object({
     tipo: z.literal("finalizar_jornada"),

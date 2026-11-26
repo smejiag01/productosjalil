@@ -30,17 +30,22 @@ type EstadoUbicacion = "buscando" | "lista" | "sin_ubicacion";
 export default function FormularioVisita({
   onCerrar,
   onGuardar,
+  inicial,
 }: {
   onCerrar: () => void;
   onGuardar: (datos: DatosVisita) => void;
+  /** Con datos = editar una visita ya registrada (hora y ubicación no cambian). */
+  inicial?: Omit<DatosVisita, "ubicacion">;
 }) {
-  const [nicho, setNicho] = useState("");
-  const [nichoOtro, setNichoOtro] = useState("");
-  const [nombre, setNombre] = useState("");
-  const [direccion, setDireccion] = useState("");
-  const [telefono, setTelefono] = useState("");
-  const [contacto, setContacto] = useState("");
-  const [observaciones, setObservaciones] = useState("");
+  const editando = !!inicial;
+  const nichoConocido = !!inicial && (NICHOS as readonly string[]).includes(inicial.nicho);
+  const [nicho, setNicho] = useState(inicial ? (nichoConocido ? inicial.nicho : "Otro") : "");
+  const [nichoOtro, setNichoOtro] = useState(inicial && !nichoConocido ? inicial.nicho : "");
+  const [nombre, setNombre] = useState(inicial?.nombre_empresa ?? "");
+  const [direccion, setDireccion] = useState(inicial?.direccion ?? "");
+  const [telefono, setTelefono] = useState(inicial?.telefono ?? "");
+  const [contacto, setContacto] = useState(inicial?.contacto ?? "");
+  const [observaciones, setObservaciones] = useState(inicial?.observaciones ?? "");
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null);
   const [estadoUbicacion, setEstadoUbicacion] = useState<EstadoUbicacion>("buscando");
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -53,8 +58,8 @@ export default function FormularioVisita({
   }
 
   useEffect(() => {
-    void buscarUbicacion();
-  }, []);
+    if (!editando) void buscarUbicacion();
+  }, [editando]);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -82,8 +87,8 @@ export default function FormularioVisita({
     <Modal
       open
       onClose={onCerrar}
-      title="Registrar visita"
-      description="La hora y la ubicación se guardan solas."
+      title={editando ? "Editar visita" : "Registrar visita"}
+      description={editando ? "La hora y la ubicación de la visita no cambian." : "La hora y la ubicación se guardan solas."}
       size="md"
       footer={
         <>
@@ -91,12 +96,13 @@ export default function FormularioVisita({
             Cancelar
           </Button>
           <Button type="submit" form={idFormulario} size="xl" leftIcon={<Check aria-hidden="true" className="h-5 w-5" />}>
-            Guardar visita
+            {editando ? "Guardar cambios" : "Guardar visita"}
           </Button>
         </>
       }
     >
       <form id={idFormulario} onSubmit={enviar} className="space-y-4">
+        {!editando && (
         <div
           role="status"
           className="flex items-center justify-between gap-3 rounded-control border border-ink-200 bg-ink-50 p-3 text-sm"
@@ -119,6 +125,7 @@ export default function FormularioVisita({
             </Button>
           )}
         </div>
+        )}
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink-800">
@@ -179,7 +186,7 @@ export default function FormularioVisita({
           {(p) => <Textarea {...p} rows={4} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />}
         </Field>
 
-        {estadoUbicacion === "sin_ubicacion" && (
+        {!editando && estadoUbicacion === "sin_ubicacion" && (
           <Alert tone="warning">
             Puedes guardar la visita sin ubicación, pero quedará marcada así en el informe.
           </Alert>

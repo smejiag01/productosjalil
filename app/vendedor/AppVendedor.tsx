@@ -12,6 +12,7 @@ import {
   CloudUpload,
   Flag,
   MapPin,
+  Pencil,
   Phone,
   Play,
   Plus,
@@ -65,6 +66,7 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
   const [errorCiudad, setErrorCiudad] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
+  const [editando, setEditando] = useState<VisitaLocal | null>(null);
   const [confirmarFin, setConfirmarFin] = useState(false);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [aviso, setAviso] = useState("");
@@ -97,17 +99,22 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
       const enviadas = new Set<Record<string, unknown>>();
       const visitasOk = new Set<string>();
       const descartadas: string[] = [];
+      const visitasDescartadas = new Set<string>();
       resultados.forEach((r, i) => {
         const op = cola[i];
         if (!op || !(r.ok || r.descartar)) return;
         enviadas.add(op);
         if (op.tipo === "visita" && r.ok) visitasOk.add(String(op.id));
+        if (op.tipo === "visita" && r.descartar) visitasDescartadas.add(String(op.id));
         if (r.descartar) descartadas.push(r.error ?? "Registro inválido");
       });
 
       actualizar((prev) => ({
         ...prev,
-        cola: prev.cola.filter((op) => !enviadas.has(op)),
+        // Si una visita se descartó, sus correcciones ya no tienen sentido.
+        cola: prev.cola.filter(
+          (op) => !enviadas.has(op) && !(op.tipo === "editar_visita" && visitasDescartadas.has(String(op.id)))
+        ),
         jornada: prev.jornada
           ? {
               ...prev.jornada,
@@ -265,6 +272,33 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
     void sincronizar();
   }
 
+  function guardarEdicion(datos: DatosVisita) {
+    const original = editando;
+    if (!original) return;
+    const cambios = {
+      nicho: datos.nicho,
+      nombre_empresa: datos.nombre_empresa,
+      direccion: datos.direccion || null,
+      telefono: datos.telefono || null,
+      contacto: datos.contacto || null,
+      observaciones: datos.observaciones || null,
+    };
+    // Se agrega al final de la cola (aunque la visita aún no se haya enviado):
+    // así llega después y no se pierde si hay un envío en curso.
+    actualizar((prev) => ({
+      ...prev,
+      jornada: prev.jornada
+        ? {
+            ...prev.jornada,
+            visitas: prev.jornada.visitas.map((v) => (v.id === original.id ? { ...v, ...cambios } : v)),
+          }
+        : prev.jornada,
+      cola: [...prev.cola, { tipo: "editar_visita", id: original.id, ...cambios }],
+    }));
+    setEditando(null);
+    void sincronizar();
+  }
+
   async function finalizarDia() {
     const jornada = estadoRef.current.jornada;
     if (!jornada) return;
@@ -286,6 +320,9 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
 
   const { jornada, cola } = estado;
   const pendientes = cola.length;
+  const idsPorEnviar = new Set(
+    cola.filter((op) => op.tipo === "visita" || op.tipo === "editar_visita").map((op) => String(op.id))
+  );
 
   return (
     <div className="space-y-4">
@@ -400,7 +437,7 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
                       </p>
                       <h2 className="font-display text-lg font-semibold leading-tight text-ink-900">{v.nombre_empresa}</h2>
                     </div>
-                    {!v.sincronizada && (
+                    {(!v.sincronizada || idsPorEnviar.has(v.id)) && (
                       <span className="flex-shrink-0 rounded-full border border-warn/60 bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-soft-text">
                         Por enviar
                       </span>
@@ -432,6 +469,16 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
                     {v.observaciones && <p className="whitespace-pre-line text-ink-700">{v.observaciones}</p>}
                     {!v.tieneUbicacion && <p className="text-xs font-medium text-warn-soft-text">Guardada sin ubicación</p>}
                   </div>
+                  <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setEditando(v)}
+                      leftIcon={<Pencil aria-hidden="true" className="h-4 w-4" />}
+                      aria-label={`Editar la visita a ${v.nombre_empresa}`}
+                    >
+                      Editar
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -455,6 +502,22 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
 
       {formularioAbierto && (
         <FormularioVisita onCerrar={() => setFormularioAbierto(false)} onGuardar={guardarVisita} />
+      )}
+
+      {editando && (
+        <FormularioVisita
+          key={editando.id}
+          inicial={{
+            nicho: editando.nicho,
+            nombre_empresa: editando.nombre_empresa,
+            direccion: editando.direccion ?? "",
+            telefono: editando.telefono ?? "",
+            contacto: editando.contacto ?? "",
+            observaciones: editando.observaciones ?? "",
+          }}
+          onCerrar={() => setEditando(null)}
+          onGuardar={guardarEdicion}
+        />
       )}
 
       <ConfirmDialog
