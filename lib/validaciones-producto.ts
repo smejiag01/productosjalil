@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const UNIDADES = ["kg", "unidad", "caja", "libra", "arroba"] as const;
+export const UNIDADES = ["kg", "gr", "unidad", "caja", "libra", "arroba"] as const;
 
 export const esquemaProducto = z.object({
   nombre: z
