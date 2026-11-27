@@ -9,12 +9,14 @@ interface Resultado {
   ok: boolean;
   /** true = error permanente (datos inválidos): la app lo descarta y no lo reintenta. */
   descartar?: boolean;
+  /** La visita no está en el servidor (eliminada o aún sin llegar). */
+  noExiste?: boolean;
   error?: string;
 }
 
 /**
  * Recibe, en orden, lo que el vendedor registró (aunque haya sido sin señal):
- * iniciar jornada, visitas, correcciones y finalizar jornada. Es idempotente: los ids los
+ * iniciar jornada, visitas, correcciones, borrados y finalizar jornada. Es idempotente: los ids los
  * genera el celular, así que reenviar la misma operación no duplica nada.
  */
 export async function POST(request: NextRequest) {
@@ -101,7 +103,7 @@ async function aplicar(op: OperacionVisitas, vendedorId: string): Promise<Result
   if (op.tipo === "editar_visita") {
     const visita = await prisma.visitas.findUnique({ where: { id: op.id }, select: { vendedor_id: true } });
     // La visita viaja antes en la cola; si aún no llegó, se reintenta.
-    if (!visita) return { id: op.id, ok: false, error: "La visita todavía no está registrada" };
+    if (!visita) return { id: op.id, ok: false, noExiste: true, error: "La visita todavía no está registrada" };
     if (visita.vendedor_id !== vendedorId) {
       return { id: op.id, ok: false, descartar: true, error: "Visita inválida" };
     }
@@ -116,6 +118,12 @@ async function aplicar(op: OperacionVisitas, vendedorId: string): Promise<Result
         observaciones: op.observaciones,
       },
     });
+    return { id: op.id, ok: true };
+  }
+
+  if (op.tipo === "eliminar_visita") {
+    // Solo borra las propias; reenviarlo (o que ya no exista) no es un error.
+    await prisma.visitas.deleteMany({ where: { id: op.id, vendedor_id: vendedorId } });
     return { id: op.id, ok: true };
   }
 

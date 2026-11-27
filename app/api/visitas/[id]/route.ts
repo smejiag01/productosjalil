@@ -7,6 +7,31 @@ import { esquemaEdicionVisita } from "@/lib/visitas";
 const esquemaCliente = z.object({ cliente_id: z.uuid().nullable() });
 
 /**
+ * Elimina una visita. El cliente o el registro de "Por contactar" que se haya
+ * creado a partir de ella se conserva.
+ */
+export async function DELETE(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const { id } = await props.params;
+  if (!z.uuid().safeParse(id).success) {
+    return NextResponse.json({ success: false, error: "Visita no encontrada" }, { status: 404 });
+  }
+
+  try {
+    const { count } = await prisma.visitas.deleteMany({ where: { id } });
+    if (count === 0) {
+      return NextResponse.json({ success: false, error: "Visita no encontrada" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, data: { id } });
+  } catch (error) {
+    console.error("Error al eliminar visita:", error);
+    return NextResponse.json({ success: false, error: "Error interno del servidor" }, { status: 500 });
+  }
+}
+
+/**
  * Con `cliente_id`: enlaza (o desenlaza) la visita con el cliente creado a
  * partir de ella. Sin él: corrige los datos del negocio (la hora y la
  * ubicación de la visita nunca se modifican).

@@ -17,6 +17,7 @@ import {
   Play,
   Plus,
   Store,
+  Trash2,
   UserRound,
 } from "@/components/ui/icons";
 import { horaBogota } from "@/lib/visitas";
@@ -29,16 +30,10 @@ import {
   type JornadaLocal,
   type VisitaLocal,
 } from "@/lib/vendedor-local";
+import { limpiarCola, unirVisitas, type ResultadoEnvio } from "@/lib/vendedor-cola";
 import FormularioVisita, { type DatosVisita } from "./FormularioVisita";
 
 const INTERVALO_SINCRONIZACION_MS = 30_000;
-
-interface Resultado {
-  id: string | null;
-  ok: boolean;
-  descartar?: boolean;
-  error?: string;
-}
 
 interface Resumen {
   ciudad: string;
@@ -68,6 +63,7 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [editando, setEditando] = useState<VisitaLocal | null>(null);
   const [confirmarFin, setConfirmarFin] = useState(false);
+  const [porEliminar, setPorEliminar] = useState<VisitaLocal | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [aviso, setAviso] = useState("");
   const sincronizando = useRef(false);
@@ -83,7 +79,7 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
   );
 
   const sincronizar = useCallback(async () => {
-    const cola = estadoRef.current.cola;
+    const cola = estadoRef.current.cola.slice(0, 100);
     if (sincronizando.current || cola.length === 0 || !navigator.onLine) return;
     sincronizando.current = true;
     try {
@@ -94,27 +90,20 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
       });
       if (!res.ok) return;
       const data = await res.json();
-      const resultados: Resultado[] = data?.data?.resultados ?? [];
+      const resultados: ResultadoEnvio[] = data?.data?.resultados ?? [];
 
-      const enviadas = new Set<Record<string, unknown>>();
       const visitasOk = new Set<string>();
       const descartadas: string[] = [];
-      const visitasDescartadas = new Set<string>();
       resultados.forEach((r, i) => {
         const op = cola[i];
-        if (!op || !(r.ok || r.descartar)) return;
-        enviadas.add(op);
+        if (!op) return;
         if (op.tipo === "visita" && r.ok) visitasOk.add(String(op.id));
-        if (op.tipo === "visita" && r.descartar) visitasDescartadas.add(String(op.id));
         if (r.descartar) descartadas.push(r.error ?? "Registro inválido");
       });
 
       actualizar((prev) => ({
         ...prev,
-        // Si una visita se descartó, sus correcciones ya no tienen sentido.
-        cola: prev.cola.filter(
-          (op) => !enviadas.has(op) && !(op.tipo === "editar_visita" && visitasDescartadas.has(String(op.id)))
-        ),
+        cola: limpiarCola(prev.cola, cola, resultados),
         jornada: prev.jornada
           ? {
               ...prev.jornada,
@@ -160,28 +149,14 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
               ultimaCiudad,
               jornada: {
                 ...servidor.jornada,
-                visitas: servidor.jornada.visitas.map((v) => ({ ...v, sincronizada: true })),
+                visitas: unirVisitas<VisitaLocal>([], servidor.jornada.visitas, prev.cola),
               },
             };
           }
           // Jornada local abierta pero ya cerrada en el servidor y nada pendiente: se descarta
           if (!servidor.jornada && prev.cola.length === 0) return { ...prev, ultimaCiudad, jornada: null };
           if (servidor.jornada && servidor.jornada.id === prev.jornada.id) {
-            const enServidor = new Map(servidor.jornada.visitas.map((v) => [v.id, v]));
-            const sinEnviar = new Set(
-              prev.cola.filter((op) => op.tipo === "visita" || op.tipo === "editar_visita").map((op) => String(op.id))
-            );
-            const locales = new Set(prev.jornada.visitas.map((v) => v.id));
-            const deOtroLado = servidor.jornada.visitas
-              .filter((v) => !locales.has(v.id))
-              .map((v) => ({ ...v, sincronizada: true }));
-            const visitas = [...prev.jornada.visitas, ...deOtroLado]
-              .map((v) => {
-                const remota = enServidor.get(v.id);
-                if (!remota) return v;
-                return sinEnviar.has(v.id) ? { ...v, sincronizada: true } : { ...remota, sincronizada: true };
-              })
-              .sort((a, b) => b.registrada_at.localeCompare(a.registrada_at));
+            const visitas = unirVisitas(prev.jornada.visitas, servidor.jornada.visitas, prev.cola);
             return { ...prev, ultimaCiudad, jornada: { ...prev.jornada, visitas } };
           }
           return { ...prev, ultimaCiudad };
@@ -303,6 +278,21 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
       cola: [...prev.cola, { tipo: "editar_visita", id: original.id, ...cambios }],
     }));
     setEditando(null);
+    void sincronizar();
+  }
+
+  function eliminarVisita() {
+    const visita = porEliminar;
+    if (!visita) return;
+    // El borrado va a la cola, después del registro y las correcciones de esa visita.
+    actualizar((prev) => ({
+      ...prev,
+      jornada: prev.jornada
+        ? { ...prev.jornada, visitas: prev.jornada.visitas.filter((v) => v.id !== visita.id) }
+        : prev.jornada,
+      cola: [...prev.cola, { tipo: "eliminar_visita", id: visita.id }],
+    }));
+    setPorEliminar(null);
     void sincronizar();
   }
 
@@ -476,7 +466,16 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
                     {v.observaciones && <p className="whitespace-pre-line text-ink-700">{v.observaciones}</p>}
                     {!v.tieneUbicacion && <p className="text-xs font-medium text-warn-soft-text">Guardada sin ubicación</p>}
                   </div>
-                  <div className="mt-3 flex justify-end border-t border-ink-100 pt-3">
+                  <div className="mt-3 flex justify-between gap-2 border-t border-ink-100 pt-3">
+                    <Button
+                      variant="ghost"
+                      onClick={() => setPorEliminar(v)}
+                      leftIcon={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+                      aria-label={`Eliminar la visita a ${v.nombre_empresa}`}
+                      className="text-danger"
+                    >
+                      Eliminar
+                    </Button>
                     <Button
                       variant="secondary"
                       onClick={() => setEditando(v)}
@@ -526,6 +525,17 @@ export default function AppVendedor({ usuarioId }: { usuarioId: string }) {
           onGuardar={guardarEdicion}
         />
       )}
+
+      <ConfirmDialog
+        open={!!porEliminar}
+        title="¿Eliminar esta visita?"
+        description={porEliminar ? `${porEliminar.nombre_empresa}. No se puede deshacer.` : undefined}
+        confirmLabel="Sí, eliminar"
+        tone="danger"
+        size="xl"
+        onConfirm={eliminarVisita}
+        onCancel={() => setPorEliminar(null)}
+      />
 
       <ConfirmDialog
         open={confirmarFin}

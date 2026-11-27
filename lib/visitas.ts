@@ -98,6 +98,10 @@ export const esquemaOperacion = z.discriminatedUnion("tipo", [
     ...datosNegocio,
   }),
   z.object({
+    tipo: z.literal("eliminar_visita"),
+    id: z.uuid(),
+  }),
+  z.object({
     tipo: z.literal("finalizar_jornada"),
     id: z.uuid(),
     fin_at: instante,

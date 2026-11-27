@@ -9,6 +9,7 @@ import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
 import PageHeader from "@/components/ui/PageHeader";
@@ -24,6 +25,7 @@ import {
   Phone,
   PhoneCall,
   Store,
+  Trash2,
   UserPlus,
   Users,
 } from "@/components/ui/icons";
@@ -50,6 +52,8 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
   const [visitaEditando, setVisitaEditando] = useState<VisitaPanel | null>(null);
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [errorEdicion, setErrorEdicion] = useState("");
+  const [visitaAEliminar, setVisitaAEliminar] = useState<VisitaPanel | null>(null);
+  const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
 
@@ -132,6 +136,29 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
       setErrorEdicion("Error de conexión. Intenta de nuevo.");
     } finally {
       setGuardandoEdicion(false);
+    }
+  }
+
+  async function eliminarVisita() {
+    const visita = visitaAEliminar;
+    if (!visita) return;
+    setError("");
+    setAviso("");
+    setEliminando(true);
+    try {
+      const res = await fetch(`/api/visitas/${visita.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!data.success) {
+        setError(data.error || "No se pudo eliminar la visita");
+        return;
+      }
+      setAviso(`Visita a ${visita.nombreEmpresa} eliminada.`);
+      router.refresh();
+    } catch {
+      setError("Error de conexión. Intenta de nuevo.");
+    } finally {
+      setEliminando(false);
+      setVisitaAEliminar(null);
     }
   }
 
@@ -357,6 +384,16 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
                                 <Pencil aria-hidden="true" className="h-4 w-4" />
                                 Editar
                               </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Eliminar la visita a ${v.nombreEmpresa}`}
+                                className="text-danger"
+                                onClick={() => setVisitaAEliminar(v)}
+                              >
+                                <Trash2 aria-hidden="true" className="h-4 w-4" />
+                                Eliminar
+                              </Button>
 
                               {v.clienteId ? (
                                 <Link href={`/clientes/${v.clienteId}`}>
@@ -399,6 +436,25 @@ export default function PanelVisitas({ jornadas, vendedores, rutas, filtro }: Pr
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={!!visitaAEliminar}
+        title="¿Eliminar esta visita?"
+        description={
+          visitaAEliminar
+            ? `${visitaAEliminar.nombreEmpresa} (${visitaAEliminar.hora}, ${visitaAEliminar.vendedor}). Sale del informe y no se puede deshacer.${
+                visitaAEliminar.clienteId || visitaAEliminar.enPorContactar
+                  ? " El cliente o el registro de Por contactar creado desde ella se conserva."
+                  : ""
+              }`
+            : undefined
+        }
+        confirmLabel="Sí, eliminar"
+        tone="danger"
+        loading={eliminando}
+        onConfirm={eliminarVisita}
+        onCancel={() => setVisitaAEliminar(null)}
+      />
 
       {visitaEditando && (
         <FormularioVisita
