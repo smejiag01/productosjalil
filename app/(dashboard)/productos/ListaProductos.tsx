@@ -248,24 +248,24 @@ export default function ListaProductos({
           </div>
         </div>
       ) : vista === "grilla" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 gap-3">
           {productosFiltrados.map((p) => (
-            <div key={p.id} className="relative">
-            {botonEstrella(p, "absolute left-2 top-2 z-10 shadow-sm")}
+            <div key={p.id} className="relative h-full">
+            {botonEstrella(p, "absolute left-1.5 top-1.5 z-10 shadow-sm")}
             <Link
               href={`/productos/${p.id}/editar`}
-              className="block bg-white rounded-card border border-ink-200 shadow-card overflow-hidden hover:shadow-md transition-shadow group"
+              className="flex h-full flex-col bg-white rounded-card border border-ink-200 shadow-card overflow-hidden hover:shadow-md transition-shadow group"
             >
               <div className="aspect-square bg-ink-100 relative">
                 {p.imagen_url ? (
                   <img
                     src={p.imagen_url}
                     alt={p.nombre}
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-ink-300">
-                    <ImageIcon aria-hidden="true" className="w-16 h-16" />
+                    <ImageIcon aria-hidden="true" className="w-10 h-10" />
                   </div>
                 )}
                 {!p.activo && (
@@ -276,19 +276,16 @@ export default function ListaProductos({
                   </div>
                 )}
               </div>
-              <div className="p-4">
-                <h3 className="font-medium text-ink-900 group-hover:text-brand transition-colors">
+              <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
+                <h3 title={p.nombre} className="line-clamp-2 text-sm font-medium leading-snug text-ink-900 group-hover:text-brand transition-colors">
                   {p.nombre}
                 </h3>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-brand font-bold">
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-sm font-bold text-brand">
                     {p.precio_base_formateado}
                   </span>
                   <span className="text-xs text-ink-500">/{p.unidad}</span>
                 </div>
-                <p className="text-xs text-ink-500 mt-1">
-                  Orden: {p.orden}
-                </p>
               </div>
             </Link>
             </div>

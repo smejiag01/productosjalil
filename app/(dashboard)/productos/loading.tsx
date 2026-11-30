@@ -13,7 +13,7 @@ export default function ProductosLoading() {
           <div key={i} className="h-9 bg-ink-100 rounded-full w-24" />
         ))}
       </div>
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 gap-3">
         {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
           <div key={i} className="bg-white rounded-card border border-ink-200 shadow-card overflow-hidden">
             <div className="aspect-square bg-ink-100" />

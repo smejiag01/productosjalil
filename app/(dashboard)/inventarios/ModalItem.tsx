@@ -34,7 +34,7 @@ interface Props {
   onCerrar: () => void;
 }
 
-const UNIDADES = ["kg", "unidad", "caja", "libra", "arroba", "litro", "gramo"];
+const UNIDADES = ["kg", "gr", "unidad", "caja", "libra", "arroba", "litro", "gramo"];
 
 export default function ModalItem({ tipo, itemInicial, onCerrar }: Props) {
   const router = useRouter();

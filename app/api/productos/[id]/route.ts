@@ -38,6 +38,12 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       data: resultado.data,
     });
 
+    // El inventario muestra el mismo nombre y unidad del catálogo.
+    await prisma.inventario_items.updateMany({
+      where: { producto_id: params.id },
+      data: { nombre: producto.nombre, unidad: producto.unidad },
+    });
+
     return NextResponse.json({ success: true, data: producto });
   } catch (error) {
     console.error("Error al actualizar producto:", error);

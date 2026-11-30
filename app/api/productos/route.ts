@@ -106,6 +106,10 @@ export async function POST(request: NextRequest) {
         activo: datos.activo ?? true,
         orden: datos.orden ?? (maxOrden._max.orden ?? 0) + 1,
         categoria_id: datos.categoria_id ?? null,
+        // Todo producto nace con su inventario (en 0 hasta que se ajuste).
+        inventario_item: {
+          create: { nombre: datos.nombre, tipo: "producto_terminado", unidad: datos.unidad },
+        },
       },
     });
 

@@ -111,7 +111,7 @@ export default async function DetalleProductoTerminadoPage(
     <div>
       <div className="mb-6">
         <Link
-          href="/inventarios/producto-terminado"
+          href="/inventarios"
           className="text-sm text-ink-500 hover:text-ink-700 transition-colors flex items-center gap-1 mb-1"
         >
           <ChevronLeft aria-hidden="true" className="w-4 h-4" />

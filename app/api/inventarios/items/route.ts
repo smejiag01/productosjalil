@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
 
 const TIPOS_VALIDOS = ["insumo", "materia_prima", "producto_terminado"] as const;
-const UNIDADES_VALIDAS = ["kg", "unidad", "caja", "libra", "arroba", "litro", "gramo"] as const;
+const UNIDADES_VALIDAS = ["kg", "gr", "unidad", "caja", "libra", "arroba", "litro", "gramo"] as const;
 
 const esquemaItem = z
   .object({

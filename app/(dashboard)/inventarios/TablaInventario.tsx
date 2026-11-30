@@ -9,7 +9,7 @@ import ModalItem from "./ModalItem";
 import ModalMovimiento from "./ModalMovimiento";
 import ModalProduccion from "./ModalProduccion";
 
-import { Plus, Search } from "@/components/ui/icons";
+import { AlertTriangle, CheckCircle2, ImageIcon, Plus, Search } from "@/components/ui/icons";
 import { buttonClass } from "@/components/ui/clases";
 interface Item {
   id: string;
@@ -25,6 +25,7 @@ interface Item {
   fecha_vencimiento?: string | null;
   producto?: { id: string; nombre: string } | null;
   activo: boolean;
+  imagen_url?: string | null;
 }
 
 interface Props {
@@ -54,20 +55,73 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
     return true;
   });
 
+  const esTerminado = tipo === "producto_terminado";
+  const enAlerta = items.filter((i) => i.stock_actual <= i.stock_minimo);
+
+  function miniatura(item: Item) {
+    return (
+      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-control bg-ink-100 text-ink-300">
+        {item.imagen_url ? (
+          <img src={item.imagen_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <ImageIcon aria-hidden="true" className="h-5 w-5" />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div className="flex items-start justify-between mb-6 gap-3">
+      <div className="flex items-start justify-between mb-4 gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold text-ink-900 lg:text-3xl">{titulo}</h1>
-          <p className="text-ink-600 text-sm mt-1">{items.length} ítems registrados</p>
+          <p className="text-ink-600 text-sm mt-1">
+            {esTerminado ? `Existencias de ${items.length} productos` : `${items.length} ítems registrados`}
+          </p>
         </div>
-        <button onClick={() => { setEditando(null); setModalItem(true); }}
-          className={buttonClass({ className: "flex-shrink-0" })}>
-          <Plus aria-hidden="true" className="w-4 h-4" />
-          <span className="hidden sm:inline">Nuevo ítem</span>
-          <span className="sm:hidden">Nuevo</span>
-        </button>
+        {!esTerminado && (
+          <button onClick={() => { setEditando(null); setModalItem(true); }}
+            className={buttonClass({ className: "flex-shrink-0" })}>
+            <Plus aria-hidden="true" className="w-4 h-4" />
+            <span className="hidden sm:inline">Nuevo ítem</span>
+            <span className="sm:hidden">Nuevo</span>
+          </button>
+        )}
       </div>
+
+      {esTerminado && (
+        <section aria-label="Alertas de stock"
+          className="mb-4 flex flex-col gap-3 rounded-card border border-ink-200 bg-white p-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true"
+              className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-control ${
+                enAlerta.length > 0 ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"
+              }`}>
+              {enAlerta.length > 0 ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink-900">Alertas de stock</p>
+              <p className="truncate text-sm text-ink-600">
+                {enAlerta.length === 0
+                  ? "Todos los productos tienen stock suficiente"
+                  : `${enAlerta.length} con stock bajo: ${enAlerta.map((i) => i.nombre).join(", ")}`}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-shrink-0 items-center gap-2">
+            {enAlerta.length > 0 && (
+              <button type="button" onClick={() => { setBusqueda(""); setFiltro(filtro === "alerta" ? "todos" : "alerta"); }}
+                className={buttonClass({ variant: "secondary" })}>
+                {filtro === "alerta" ? "Ver todos" : "Ver alertas"}
+              </button>
+            )}
+            <Link href="/productos/nuevo" className={buttonClass()}>
+              <Plus aria-hidden="true" className="w-4 h-4" />
+              Agregar producto
+            </Link>
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -95,15 +149,15 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
           </div>
         ) : filtrados.map((item) => (
           <div key={item.id} className="bg-white rounded-card border border-ink-200 shadow-card p-4">
-            <div className="flex items-start justify-between mb-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink-900 truncate">{item.nombre}</p>
+            <div className="flex items-start justify-between gap-3 mb-2">
+              {esTerminado && miniatura(item)}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-ink-900">{item.nombre}</p>
                 <p className="text-xs text-ink-500 mt-0.5">
                   {item.stock_actual} {item.unidad} · Mín: {item.stock_minimo} · {formatearPrecio(item.costo_unitario)}/{item.unidad}
                 </p>
                 {tipo === "insumo" && item.proveedor && <p className="text-xs text-ink-500">Prov: {item.proveedor}</p>}
                 {tipo === "materia_prima" && item.tipo_animal && <p className="text-xs text-ink-500">{item.tipo_animal}{item.requiere_refrigeracion ? " · Refrigerado" : ""}</p>}
-                {tipo === "producto_terminado" && item.producto && <p className="text-xs text-ink-500">Producto: {item.producto.nombre}</p>}
               </div>
               <BadgeStock actual={item.stock_actual} minimo={item.stock_minimo} />
             </div>
@@ -119,7 +173,7 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                   <Link href={`/inventarios/producto-terminado/${item.id}`} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100 flex items-center">Historial</Link>
                 </>
               )}
-              <button onClick={() => setMovimiento(item)} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100">Movimiento</button>
+              <button onClick={() => setMovimiento(item)} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100">Ajustar stock</button>
               <button onClick={() => { setEditando(item); setModalItem(true); }} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-brand hover:bg-ink-100">Editar</button>
             </div>
           </div>
@@ -131,8 +185,8 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
         <table className="w-full">
           <thead>
             <tr className="border-b border-ink-100">
-              <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Nombre</th>
-              <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Unidad</th>
+              <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">{esTerminado ? "Producto" : "Nombre"}</th>
+              {!esTerminado && <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Unidad</th>}
               <th className="text-right py-3 px-4 text-xs font-medium text-ink-600 uppercase">Stock</th>
               <th className="text-right py-3 px-4 text-xs font-medium text-ink-600 uppercase">Mínimo</th>
               <th className="text-right py-3 px-4 text-xs font-medium text-ink-600 uppercase">Costo unit.</th>
@@ -143,7 +197,6 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
               </>}
               {tipo === "producto_terminado" && <>
                 <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Vencimiento</th>
-                <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Producto</th>
               </>}
               <th className="text-left py-3 px-4 text-xs font-medium text-ink-600 uppercase">Estado</th>
               <th className="text-right py-3 px-4 text-xs font-medium text-ink-600 uppercase">Acciones</th>
@@ -154,9 +207,17 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
               <tr><td colSpan={10} className="py-16 text-center text-ink-500 text-sm">No hay ítems</td></tr>
             ) : filtrados.map((item) => (
               <tr key={item.id} className="hover:bg-ink-50/50">
-                <td className="py-3 px-4 text-sm font-medium text-ink-900">{item.nombre}</td>
-                <td className="py-3 px-4 text-sm text-ink-700">{item.unidad}</td>
-                <td className="py-3 px-4 text-sm text-ink-900 text-right font-medium">{item.stock_actual}</td>
+                <td className="py-2 px-4 text-sm font-medium text-ink-900">
+                  <div className="flex items-center gap-3">
+                    {esTerminado && miniatura(item)}
+                    <span>{item.nombre}</span>
+                  </div>
+                </td>
+                {!esTerminado && <td className="py-3 px-4 text-sm text-ink-700">{item.unidad}</td>}
+                <td className="py-3 px-4 text-sm text-ink-900 text-right whitespace-nowrap">
+                  <span className="text-base font-semibold">{item.stock_actual}</span>
+                  {esTerminado && <span className="ml-1 text-xs text-ink-500">{item.unidad}</span>}
+                </td>
                 <td className="py-3 px-4 text-sm text-ink-600 text-right">{item.stock_minimo}</td>
                 <td className="py-3 px-4 text-sm text-ink-700 text-right">{formatearPrecio(item.costo_unitario)}</td>
                 {tipo === "insumo" && <td className="py-3 px-4 text-sm text-ink-700">{item.proveedor || "—"}</td>}
@@ -166,7 +227,6 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                 </>}
                 {tipo === "producto_terminado" && <>
                   <td className="py-3 px-4 text-sm text-ink-700">{item.fecha_vencimiento ? new Date(item.fecha_vencimiento).toLocaleDateString("es-CO", { timeZone: "UTC" }) : "—"}</td>
-                  <td className="py-3 px-4 text-sm text-ink-700">{item.producto?.nombre || "—"}</td>
                 </>}
                 <td className="py-3 px-4"><BadgeStock actual={item.stock_actual} minimo={item.stock_minimo} /></td>
                 <td className="py-3 px-4 text-right">
@@ -182,7 +242,7 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                         <Link href={`/inventarios/producto-terminado/${item.id}`} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Historial</Link>
                       </>
                     )}
-                    <button onClick={() => setMovimiento(item)} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Movimiento</button>
+                    <button onClick={() => setMovimiento(item)} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Ajustar stock</button>
                     <button onClick={() => { setEditando(item); setModalItem(true); }} className="text-sm text-brand hover:text-brand-700 font-medium">Editar</button>
                   </div>
                 </td>
