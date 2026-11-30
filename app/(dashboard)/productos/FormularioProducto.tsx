@@ -14,7 +14,6 @@ interface DatosProducto {
   unidad?: string;
   precio_base?: number;
   activo?: boolean;
-  orden?: number;
   imagen_url?: string | null;
   categoria_id?: string | null;
 }
@@ -44,9 +43,8 @@ export default function FormularioProducto({ productoInicial, categorias = [] }:
     productoInicial?.precio_base?.toString() ?? ""
   );
   const [activo, setActivo] = useState(productoInicial?.activo ?? true);
-  const [orden, setOrden] = useState(
-    productoInicial?.orden?.toString() ?? "0"
-  );
+  const [stockInicial, setStockInicial] = useState("");
+  const [stockMinimo, setStockMinimo] = useState("");
   const [categoriaId, setCategoriaId] = useState(
     productoInicial?.categoria_id ?? ""
   );
@@ -131,8 +129,11 @@ export default function FormularioProducto({ productoInicial, categorias = [] }:
       unidad,
       precio_base: precio,
       activo,
-      orden: parseInt(orden) || 0,
       categoria_id: categoriaId || null,
+      ...(!esEdicion && {
+        stock_inicial: parseFloat(stockInicial) || 0,
+        stock_minimo: parseFloat(stockMinimo) || 0,
+      }),
     };
 
     try {
@@ -326,49 +327,72 @@ export default function FormularioProducto({ productoInicial, categorias = [] }:
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-ink-800 mb-1.5">
-                Orden en menú
-              </label>
-              <input
-                type="number"
-                value={orden}
-                onChange={(e) => setOrden(e.target.value)}
-                min="0"
-                className={inputClass()}
-              />
-              <p className="text-xs text-ink-500 mt-1">
-                Orden en que aparece en el catálogo (tienda en línea y WhatsApp)
-              </p>
-            </div>
-
-            {esEdicion && (
-              <div className="flex items-end pb-2">
-                <div className="flex items-center gap-3">
-                  <label className="text-sm font-medium text-ink-800">
-                    Estado
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setActivo(!activo)}
-                    className={`relative w-10 h-5 rounded-full transition-colors ${
-                      activo ? "bg-ok" : "bg-ink-300"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
-                        activo ? "translate-x-5" : ""
-                      }`}
-                    />
-                  </button>
-                  <span className="text-sm text-ink-700">
-                    {activo ? "Activo" : "Inactivo"}
-                  </span>
-                </div>
+          {!esEdicion && (
+            <fieldset className="grid grid-cols-2 gap-3">
+              <legend className="sr-only">Inventario inicial</legend>
+              <div>
+                <label htmlFor="stock-inicial" className="block text-sm font-medium text-ink-800 mb-1.5">
+                  Cantidad en inventario
+                </label>
+                <input
+                  id="stock-inicial"
+                  type="number"
+                  value={stockInicial}
+                  onChange={(e) => setStockInicial(e.target.value)}
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  className={inputClass()}
+                  placeholder="0"
+                />
+                {errores.stock_inicial && <p className="text-danger text-xs mt-1">{errores.stock_inicial}</p>}
               </div>
-            )}
-          </div>
+              <div>
+                <label htmlFor="stock-minimo" className="block text-sm font-medium text-ink-800 mb-1.5">
+                  Avisar cuando queden
+                </label>
+                <input
+                  id="stock-minimo"
+                  type="number"
+                  value={stockMinimo}
+                  onChange={(e) => setStockMinimo(e.target.value)}
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  className={inputClass()}
+                  placeholder="0"
+                />
+                {errores.stock_minimo && <p className="text-danger text-xs mt-1">{errores.stock_minimo}</p>}
+              </div>
+              <p className="col-span-2 text-xs text-ink-500">
+                El producto se agrega a Inventarios con esta cantidad. Después se cambia allá con «Ajustar stock».
+              </p>
+            </fieldset>
+          )}
+
+          {esEdicion && (
+            <div className="flex items-center gap-3">
+              <label className="text-sm font-medium text-ink-800">
+                Estado
+              </label>
+              <button
+                type="button"
+                onClick={() => setActivo(!activo)}
+                className={`relative w-10 h-5 rounded-full transition-colors ${
+                  activo ? "bg-ok" : "bg-ink-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
+                    activo ? "translate-x-5" : ""
+                  }`}
+                />
+              </button>
+              <span className="text-sm text-ink-700">
+                {activo ? "Activo" : "Inactivo"}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

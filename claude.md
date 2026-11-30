@@ -87,7 +87,7 @@ Estados de pedido: `pendiente`, `en_proceso`, `confirmado`, `en_reparto`, `entre
 
 1. **Autenticación** — login con NextAuth contra tabla `usuarios`. Un solo usuario admin por ahora.
 2. **Módulo de pedidos** — vista principal. Pedidos del día por estado, detalle de cada pedido (productos, cantidades, precios), exportación a Excel del consolidado.
-3. **Módulo de inventario** — control de productos y existencias, alertas de stock mínimo. `/inventarios` muestra directamente el producto terminado (tarjeta compacta de alertas arriba). Cada producto nace con su ítem en `inventario_items` (stock 0) y comparte nombre y unidad con el catálogo.
+3. **Módulo de inventario** — control de productos y existencias, alertas de stock mínimo. `/inventarios` muestra directamente el producto terminado (tarjeta compacta de alertas arriba). Cada producto nace con su ítem en `inventario_items` (cantidad y mínimo se piden al crearlo; 0 por defecto) y comparte nombre y unidad con el catálogo.
 4. **Módulo de clientes** — CRUD de clientes, asignación de precios individuales por producto.
 5. **Módulo de rutas** — crear/editar rutas, asignar clientes y día.
 6. **Módulo de empleados** — CRUD del personal.

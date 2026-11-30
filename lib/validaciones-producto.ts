@@ -19,6 +19,12 @@ export const esquemaProducto = z.object({
   categoria_id: z.string().uuid().optional().nullable(),
 });
 
+/** Al crear se puede indicar el inventario inicial; después se maneja en Inventarios. */
+export const esquemaProductoNuevo = esquemaProducto.extend({
+  stock_inicial: z.number().min(0, "La cantidad no puede ser negativa").max(9_999_999).optional(),
+  stock_minimo: z.number().min(0, "El mínimo no puede ser negativo").max(9_999_999).optional(),
+});
+
 export const esquemaOrden = z.array(
   z.object({
     id: z.string().uuid(),

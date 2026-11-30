@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import FormularioProducto from "../../FormularioProducto";
-
+
 import { ChevronLeft } from "@/components/ui/icons";
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,6 @@ export default async function EditarProductoPage(
             unidad: producto.unidad,
             precio_base: Number(producto.precio_base),
             activo: producto.activo,
-            orden: producto.orden,
             imagen_url: producto.imagen_url,
             categoria_id: producto.categoria_id,
           }}
