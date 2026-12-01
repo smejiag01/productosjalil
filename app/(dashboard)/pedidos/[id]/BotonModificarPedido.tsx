@@ -1,12 +1,14 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useEdicionPedido } from "./EdicionPedidoContext";
 
 import { SquarePen } from "@/components/ui/icons";
 export default function BotonModificarPedido() {
   const { editando, setEditando } = useEdicionPedido();
+  const esAdmin = useEsAdmin();
 
-  if (editando) return null;
+  if (editando || !esAdmin) return null;
 
   return (
     <button

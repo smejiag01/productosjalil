@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 
 const esquemaSede = z.object({
   nombre_sede: z.string().min(2, "El nombre de la sede debe tener al menos 2 caracteres").max(120),
@@ -13,7 +13,7 @@ const esquemaSede = z.object({
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

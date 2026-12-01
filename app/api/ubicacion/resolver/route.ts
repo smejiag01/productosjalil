@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 import { esUrlDeGoogleMaps, parsearUbicacion } from "@/lib/ubicacion";
 
 const esquema = z.object({ url: z.string().trim().min(1).max(2000) });
@@ -13,7 +13,7 @@ const MAX_REDIRECCIONES = 5;
  * el servidor no se pueda usar para consultar otros sitios.
  */
 export async function POST(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   const resultado = esquema.safeParse(await request.json().catch(() => null));

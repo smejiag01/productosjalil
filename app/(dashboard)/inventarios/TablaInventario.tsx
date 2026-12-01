@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState } from "react";
 import Link from "next/link";
 import { formatearPrecio } from "@/lib/formato";
@@ -41,6 +42,7 @@ const FILTROS = [
 ];
 
 export default function TablaInventario({ items, tipo, titulo }: Props) {
+  const esAdmin = useEsAdmin();
   const [filtro, setFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [modalItem, setModalItem] = useState(false);
@@ -115,10 +117,12 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                 {filtro === "alerta" ? "Ver todos" : "Ver alertas"}
               </button>
             )}
+            {esAdmin && (
             <Link href="/productos/nuevo" className={buttonClass()}>
               <Plus aria-hidden="true" className="w-4 h-4" />
               Agregar producto
             </Link>
+            )}
           </div>
         </section>
       )}
@@ -173,8 +177,8 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                   <Link href={`/inventarios/producto-terminado/${item.id}`} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100 flex items-center">Historial</Link>
                 </>
               )}
-              <button onClick={() => setMovimiento(item)} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100">Ajustar stock</button>
-              <button onClick={() => { setEditando(item); setModalItem(true); }} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-brand hover:bg-ink-100">Editar</button>
+              {esAdmin && <button onClick={() => setMovimiento(item)} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-ink-800 hover:bg-ink-100">Ajustar stock</button>}
+              {esAdmin && <button onClick={() => { setEditando(item); setModalItem(true); }} className="h-9 px-3 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-brand hover:bg-ink-100">Editar</button>}
             </div>
           </div>
         ))}
@@ -242,8 +246,8 @@ export default function TablaInventario({ items, tipo, titulo }: Props) {
                         <Link href={`/inventarios/producto-terminado/${item.id}`} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Historial</Link>
                       </>
                     )}
-                    <button onClick={() => setMovimiento(item)} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Ajustar stock</button>
-                    <button onClick={() => { setEditando(item); setModalItem(true); }} className="text-sm text-brand hover:text-brand-700 font-medium">Editar</button>
+                    {esAdmin && <button onClick={() => setMovimiento(item)} className="text-sm text-ink-700 hover:text-ink-900 font-medium">Ajustar stock</button>}
+                    {esAdmin && <button onClick={() => { setEditando(item); setModalItem(true); }} className="text-sm text-brand hover:text-brand-700 font-medium">Editar</button>}
                   </div>
                 </td>
               </tr>

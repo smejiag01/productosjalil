@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import UbicacionMapa from "@/components/UbicacionMapa";
@@ -43,6 +44,7 @@ export default function ModalCliente({
   onGuardado,
 }: Props) {
   const router = useRouter();
+  const esAdmin = useEsAdmin();
   const esEdicion = !!clienteInicial?.id;
 
   const [nombre, setNombre] = useState(clienteInicial?.nombre ?? "");
@@ -261,7 +263,7 @@ export default function ModalCliente({
           </div>
 
           {/* Estado */}
-          {esEdicion && (
+          {esAdmin && esEdicion && (
             <div className="flex items-center gap-3">
               <label className="text-sm font-medium text-ink-800">
                 Estado

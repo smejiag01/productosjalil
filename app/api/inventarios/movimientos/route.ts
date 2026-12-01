@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import * as XLSX from "xlsx";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireAdmin, requireOperacion } from "@/lib/auth-guard";
 import { formatearFechaHora, inicioDelDiaBogota, finDelDiaBogota } from "@/lib/fechas";
 
 const TIPOS_MOV = ["entrada", "salida", "ajuste"] as const;
@@ -17,7 +17,7 @@ const esquemaMovimiento = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

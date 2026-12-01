@@ -3,9 +3,10 @@ import { z } from "zod";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { ROLES as ROLES_VALIDOS } from "@/lib/permisos";
 import { documentoValido, normalizarDocumento } from "@/lib/documento";
 
-const ROLES_VALIDOS = ["admin", "repartidor", "vendedor"] as const;
+
 
 const campoDocumento = z
   .string()

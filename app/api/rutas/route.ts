@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 
 const esquemaRuta = z.object({
   nombre: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
@@ -12,7 +12,7 @@ const esquemaRuta = z.object({
 });
 
 export async function GET() {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -42,7 +42,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

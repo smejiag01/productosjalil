@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 
 const esquemaActualizar = z.object({
   telefono: z.string().min(7, "Teléfono inválido").max(40).optional(),
@@ -21,7 +21,7 @@ export async function PATCH(
   props: { params: Promise<{ id: string; contactoId: string }> }
 ) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -82,7 +82,7 @@ export async function DELETE(
   props: { params: Promise<{ id: string; contactoId: string }> }
 ) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

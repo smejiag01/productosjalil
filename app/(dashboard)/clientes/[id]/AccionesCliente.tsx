@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ModalCliente from "../ModalCliente";
@@ -29,6 +30,7 @@ interface Props {
 
 export default function AccionesCliente({ cliente, rutas, puedeEliminar }: Props) {
   const router = useRouter();
+  const esAdmin = useEsAdmin();
   const [modalAbierto, setModalAbierto] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [errorAccion, setErrorAccion] = useState("");
@@ -109,6 +111,7 @@ export default function AccionesCliente({ cliente, rutas, puedeEliminar }: Props
         >
           Editar cliente
         </Button>
+        {esAdmin && (
         <Button
           variant="secondary"
           onClick={alternarEstado}
@@ -126,7 +129,8 @@ export default function AccionesCliente({ cliente, rutas, puedeEliminar }: Props
             ? procesando ? "Archivando..." : "Archivar cliente"
             : procesando ? "Reactivando..." : "Reactivar cliente"}
         </Button>
-        {puedeEliminar && (
+        )}
+        {esAdmin && puedeEliminar && (
           <Button
             variant="secondary"
             onClick={eliminarPermanente}

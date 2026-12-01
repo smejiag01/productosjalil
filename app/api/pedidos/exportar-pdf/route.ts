@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 import { obtenerPedidosRango } from "@/lib/exportaciones/consultas";
 import { generarPdfDespacho } from "@/lib/exportaciones/pdfDespacho";
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

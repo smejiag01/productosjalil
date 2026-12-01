@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getServerSession, type Session } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "./auth";
+import { esOperacion } from "./permisos";
 
 type ResultadoGuardia =
   | { session: Session; error: null }
@@ -38,6 +39,28 @@ export async function requireAdmin(): Promise<ResultadoGuardia> {
     };
   }
   if (session.user.rol !== "admin") {
+    return {
+      session: null,
+      error: NextResponse.json({ success: false, error: "No autorizado" }, { status: 403 }),
+    };
+  }
+  return { session, error: null };
+}
+
+/**
+ * Exige rol admin o coordinador: atención a clientes, pedidos y rutas. Lo que
+ * sea exclusivo del administrador dentro de estos endpoints se valida en el
+ * propio handler.
+ */
+export async function requireOperacion(): Promise<ResultadoGuardia> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) {
+    return {
+      session: null,
+      error: NextResponse.json({ success: false, error: "No autenticado" }, { status: 401 }),
+    };
+  }
+  if (!esOperacion(session.user.rol)) {
     return {
       session: null,
       error: NextResponse.json({ success: false, error: "No autorizado" }, { status: 403 }),

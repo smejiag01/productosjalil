@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { esquemaCliente } from "@/lib/validaciones";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireAdmin, requireOperacion } from "@/lib/auth-guard";
 
 export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -38,7 +38,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -65,6 +65,14 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       return NextResponse.json(
         { success: false, error: "Cliente no encontrado" },
         { status: 404 }
+      );
+    }
+
+    // Archivar o reactivar un cliente es solo del administrador.
+    if (auth.session.user.rol !== "admin" && datos.activo !== undefined && datos.activo !== clienteExistente.activo) {
+      return NextResponse.json(
+        { success: false, error: "Solo el administrador puede archivar o reactivar clientes" },
+        { status: 403 }
       );
     }
 

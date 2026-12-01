@@ -150,6 +150,13 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - `POST /api/ubicacion/resolver` (solo admin) convierte enlaces de Google Maps, incluidos los cortos `maps.app.goo.gl`, en coordenadas; solo sigue redirecciones hacia dominios de Google (`lib/ubicacion.ts`, con tests).
 - El repartidor navega con las coordenadas de la sede; si no hay sede o es la principal, usa las del cliente.
 
+## Rol Coordinador y bandeja de chats (`/chats`)
+
+- Rol `coordinador`: atiende clientes, mueve pedidos y organiza rutas. Sus pantallas están en `lib/permisos.ts` (lista de lo permitido, con tests; empieza en `/chats`). Los endpoints que comparte con el admin usan `requireOperacion`; precios, catálogo, cambios de inventario, modificar productos de un pedido, archivar/eliminar clientes o rutas y las cuentas de usuarios son solo del admin (en Repartidores solo asigna rutas).
+- Bandeja: tablas `chats_wpp` y `mensajes_wpp` (`prisma/sql/20261201_bandeja_whatsapp.sql`); reglas en `lib/chats.ts` (con tests). n8n registra lo que entra y sale con `POST /api/wpp/eventos` (header `x-internal-secret` = `N8N_PEDIDO_WEBHOOK_SECRET`), que responde `bot_pausado`. Las respuestas del panel salen por el webhook de n8n `jalil-chat-enviar` (la llave de Meta solo está en n8n).
+- Solo se puede responder dentro de las 24 h del último mensaje del cliente. "Asesor", "PQR" y "Nuevo cliente" dejan el chat en atención (bot en pausa); si el equipo ya respondió y pasan 24 h, el bot retoma solo.
+- "accepted" de Meta no significa entregado: el estado real llega por los reportes del webhook.
+
 ## App del vendedor (`/vendedor`)
 
 - Rol `vendedor` (se crea en Usuarios). `lib/rutas-acceso.ts` (`redireccionPorRol`) deja a repartidor y vendedor solo en su app y saca al admin de ellas.

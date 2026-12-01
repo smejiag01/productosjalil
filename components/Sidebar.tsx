@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquareWarning,
   Package,
   PhoneCall,
@@ -29,6 +30,7 @@ import {
   type LucideIcon,
 } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { NOMBRE_ROL, puedeVerPagina } from "@/lib/permisos";
 
 interface ItemMenu {
   nombre: string;
@@ -42,6 +44,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
   {
     titulo: "Operación",
     items: [
+      { nombre: "Chats", href: "/chats", Icono: MessageCircle },
       { nombre: "Pedidos", href: "/pedidos", Icono: ShoppingBag },
       { nombre: "Rutas", href: "/rutas", Icono: Route },
       { nombre: "Repartidores", href: "/repartidores", Icono: Truck },
@@ -80,7 +83,15 @@ function estaActivo(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export default function Sidebar({ contactosPendientes = 0 }: { contactosPendientes?: number }) {
+export default function Sidebar({
+  contactosPendientes = 0,
+  chatsSinLeer = 0,
+  rol,
+}: {
+  contactosPendientes?: number;
+  chatsSinLeer?: number;
+  rol: string;
+}) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [abierto, setAbierto] = useState(false);
@@ -98,6 +109,11 @@ export default function Sidebar({ contactosPendientes = 0 }: { contactosPendient
     return () => consulta.removeEventListener("change", alCambiar);
   }, []);
 
+  // Cada rol solo ve en el menú las pantallas a las que puede entrar
+  const grupos = GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => puedeVerPagina(rol, i.href)) })).filter(
+    (g) => g.items.length > 0
+  );
+
   const inicialNombre = session?.user?.name
     ? session.user.name
         .split(" ")
@@ -109,7 +125,8 @@ export default function Sidebar({ contactosPendientes = 0 }: { contactosPendient
 
   function enlace(item: ItemMenu) {
     const activo = estaActivo(pathname, item.href);
-    const insignia = item.href === "/contactos-pendientes" ? contactosPendientes : 0;
+    const insignia =
+      item.href === "/contactos-pendientes" ? contactosPendientes : item.href === "/chats" ? chatsSinLeer : 0;
     return (
       <Link
         key={item.href}
@@ -132,7 +149,7 @@ export default function Sidebar({ contactosPendientes = 0 }: { contactosPendient
         <span className="flex-1">{item.nombre}</span>
         {insignia > 0 && (
           <span
-            aria-label={`${insignia} por contactar`}
+            aria-label={item.href === "/chats" ? `${insignia} chats sin leer` : `${insignia} por contactar`}
             className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold text-white"
           >
             {insignia}
@@ -155,8 +172,8 @@ export default function Sidebar({ contactosPendientes = 0 }: { contactosPendient
       </div>
 
       <nav aria-label="Principal" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4 pt-2 [scrollbar-color:#54413A_transparent] [scrollbar-width:thin]">
-        <div>{enlace(INICIO)}</div>
-        {GRUPOS.map((g) => (
+        {puedeVerPagina(rol, INICIO.href) && <div>{enlace(INICIO)}</div>}
+        {grupos.map((g) => (
           <div key={g.titulo}>
             <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-300">
               {g.titulo}
@@ -178,8 +195,8 @@ export default function Sidebar({ contactosPendientes = 0 }: { contactosPendient
             <p className="truncate text-sm font-semibold text-white">
               {session?.user?.name || "Administrador"}
             </p>
-            <p className="truncate text-xs capitalize text-ink-300">
-              {session?.user?.rol || "admin"}
+            <p className="truncate text-xs text-ink-300">
+              {NOMBRE_ROL[rol] ?? rol}
             </p>
           </div>
         </div>

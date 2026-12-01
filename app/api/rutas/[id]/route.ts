@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireAdmin, requireOperacion } from "@/lib/auth-guard";
 
 const esquemaRutaParcial = z.object({
   nombre: z.string().min(2).max(100).optional(),
   descripcion: z.string().optional().nullable(),
-  dia_semana: z.number().int().min(0).max(6).optional(),
+  dias_semana: z.array(z.number().int().min(0).max(6)).min(1, "Selecciona al menos un día").optional(),
   empleado_id: z.string().uuid().optional().nullable(),
   activa: z.boolean().optional(),
 });
 
 export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -41,7 +41,7 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -56,6 +56,14 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     const existente = await prisma.rutas.findUnique({ where: { id: params.id } });
     if (!existente) {
       return NextResponse.json({ success: false, error: "Ruta no encontrada" }, { status: 404 });
+    }
+
+    // Desactivar o reactivar una ruta es solo del administrador.
+    if (auth.session.user.rol !== "admin" && resultado.data.activa !== undefined && resultado.data.activa !== existente.activa) {
+      return NextResponse.json(
+        { success: false, error: "Solo el administrador puede activar o desactivar rutas" },
+        { status: 403 }
+      );
     }
 
     const ruta = await prisma.rutas.update({

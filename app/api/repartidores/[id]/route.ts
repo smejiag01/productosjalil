@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 
 const esquemaActualizar = z.object({
   nombre: z.string().min(2).max(120).optional(),
@@ -14,7 +14,7 @@ const esquemaActualizar = z.object({
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {
@@ -32,6 +32,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
 
     const { nombre, correo, password, activo, ruta_ids } = resultado.data;
+
+    // El coordinador solo asigna rutas; la cuenta del repartidor es del administrador.
+    if (auth.session.user.rol !== "admin" && [nombre, correo, password, activo].some((v) => v !== undefined)) {
+      return NextResponse.json({ success: false, error: "Solo puedes asignar las rutas" }, { status: 403 });
+    }
 
     const data: Record<string, unknown> = {};
     if (nombre !== undefined) data.nombre = nombre;

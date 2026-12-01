@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState } from "react";
 import ModalRepartidor from "./ModalRepartidor";
 
@@ -25,6 +26,7 @@ export default function TablaRepartidores({
   repartidores: Repartidor[];
   rutas: RutaOpt[];
 }) {
+  const esAdmin = useEsAdmin();
   const [busqueda, setBusqueda] = useState("");
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Repartidor | null>(null);
@@ -43,6 +45,7 @@ export default function TablaRepartidores({
           </div>
           <p className="text-ink-600 text-sm mt-1">Cuentas de acceso al mini-dashboard de entregas</p>
         </div>
+        {esAdmin && (
         <button
           onClick={() => { setEditando(null); setModalAbierto(true); }}
           className={buttonClass({ className: "flex-shrink-0" })}
@@ -51,6 +54,7 @@ export default function TablaRepartidores({
           <span className="hidden sm:inline">Agregar repartidor</span>
           <span className="sm:hidden">Agregar</span>
         </button>
+        )}
       </div>
 
       <div className="mb-6">
@@ -95,7 +99,7 @@ export default function TablaRepartidores({
                 </div>
               </div>
               <div className="flex justify-end mt-3 pt-3 border-t border-ink-100">
-                <button onClick={() => { setEditando(r); setModalAbierto(true); }} className="h-9 px-4 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-brand hover:bg-ink-100 transition-colors">Editar</button>
+                <button onClick={() => { setEditando(r); setModalAbierto(true); }} className="h-9 px-4 bg-ink-50 border border-ink-200 rounded-control text-xs font-medium text-brand hover:bg-ink-100 transition-colors">{esAdmin ? "Editar" : "Asignar rutas"}</button>
               </div>
             </div>
           ))
@@ -142,7 +146,7 @@ export default function TablaRepartidores({
                       onClick={() => { setEditando(r); setModalAbierto(true); }}
                       className="text-sm text-brand hover:text-brand-700 font-medium transition-colors"
                     >
-                      Editar
+                      {esAdmin ? "Editar" : "Asignar rutas"}
                     </button>
                   </td>
                 </tr>

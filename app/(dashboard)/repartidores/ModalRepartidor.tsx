@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -26,6 +27,7 @@ interface Props {
 
 export default function ModalRepartidor({ repartidorInicial, rutas, onCerrar }: Props) {
   const router = useRouter();
+  const esAdmin = useEsAdmin();
   const esEdicion = !!repartidorInicial;
 
   const [nombre, setNombre] = useState(repartidorInicial?.nombre ?? "");
@@ -58,10 +60,9 @@ export default function ModalRepartidor({ repartidorInicial, rutas, onCerrar }: 
 
     setCargando(true);
 
+    // El coordinador solo envía las rutas: la cuenta es del administrador.
     const body: Record<string, unknown> = {
-      nombre,
-      correo,
-      activo,
+      ...(esAdmin && { nombre, correo, activo }),
       ruta_ids: Array.from(rutaIds),
     };
     if (!esEdicion) body.password = password;
@@ -89,13 +90,15 @@ export default function ModalRepartidor({ repartidorInicial, rutas, onCerrar }: 
   }
 
   return (
-    <Modal open onClose={onCerrar} title={esEdicion ? "Editar repartidor" : "Nuevo repartidor"} size="md">
+    <Modal open onClose={onCerrar} title={!esAdmin ? `Rutas de ${nombre}` : esEdicion ? "Editar repartidor" : "Nuevo repartidor"} size="md">
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {errorGeneral && (
             <div role="alert" className="p-3 bg-danger-soft border border-danger/30 rounded-control text-danger text-sm">{errorGeneral}</div>
           )}
 
+          {esAdmin && (
+          <>
           <div>
             <label className="block text-sm font-medium text-ink-800 mb-1.5">Nombre completo <span className="text-danger">*</span></label>
             <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} required
@@ -117,6 +120,9 @@ export default function ModalRepartidor({ repartidorInicial, rutas, onCerrar }: 
               className={inputClass()} placeholder="Mínimo 6 caracteres" />
           </div>
 
+          </>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-ink-800 mb-2">Rutas asignadas</label>
             {rutas.length === 0 ? (
@@ -133,7 +139,7 @@ export default function ModalRepartidor({ repartidorInicial, rutas, onCerrar }: 
             )}
           </div>
 
-          {esEdicion && (
+          {esAdmin && esEdicion && (
             <div className="flex items-center gap-3">
               <label className="text-sm font-medium text-ink-800">Estado</label>
               <button type="button" onClick={() => setActivo(!activo)}

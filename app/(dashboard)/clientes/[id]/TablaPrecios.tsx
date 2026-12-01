@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatearPrecio } from "@/lib/formato";
@@ -20,6 +21,7 @@ interface Props {
 
 export default function TablaPrecios({ clienteId, productos }: Props) {
   const router = useRouter();
+  const esAdmin = useEsAdmin();
   const [editando, setEditando] = useState<string | null>(null);
   const [valorEdicion, setValorEdicion] = useState("");
   const [guardando, setGuardando] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export default function TablaPrecios({ clienteId, productos }: Props) {
               Precio cliente
             </th>
             <th className="text-right py-3 px-6 text-xs font-medium text-ink-600 uppercase">
-              Acciones
+              {esAdmin && "Acciones"}
             </th>
           </tr>
         </thead>
@@ -146,7 +148,7 @@ export default function TablaPrecios({ clienteId, productos }: Props) {
                   )}
                 </td>
                 <td className="py-3 px-6 text-right">
-                  {!esEditando && (
+                  {esAdmin && !esEditando && (
                     <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => {

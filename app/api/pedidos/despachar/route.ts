@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 import { notificarDespachoWhatsApp } from "@/lib/notificaciones/notificarDespacho";
 
 const esquemaDespacho = z.object({
@@ -13,7 +13,7 @@ const esquemaDespacho = z.object({
 // fecha dada, para que el admin despache la ruta completa de una sola vez
 // cuando el camión sale (en vez de tocar pedido por pedido).
 export async function POST(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

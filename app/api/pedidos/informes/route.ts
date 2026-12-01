@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireOperacion } from "@/lib/auth-guard";
 import { obtenerPedidosRango } from "@/lib/exportaciones/consultas";
 import { libroInforme } from "@/lib/exportaciones/excel";
 
@@ -8,7 +8,7 @@ function fechaValida(s: string | null): s is string {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdmin();
+  const auth = await requireOperacion();
   if (auth.error) return auth.error;
 
   try {

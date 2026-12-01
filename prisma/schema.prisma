@@ -25,6 +25,8 @@ model usuarios {
   rutas_asignadas        rutas[]
   jornadas_visita        jornadas_visita[]
   visitas                visitas[]
+  chats_atendidos        chats_wpp[]
+  mensajes_wpp           mensajes_wpp[]
 }
 
 model empleados {
@@ -82,6 +84,7 @@ model clientes {
   precios_cliente   precios_cliente[]
   sedes             sedes[]
   visitas           visitas[]
+  chats_wpp         chats_wpp[]
 
   @@index([codigo_mekano], map: "idx_clientes_codigo_mek")
   @@index([nit], map: "idx_clientes_nit")
@@ -485,4 +488,42 @@ model visitas {
 
   @@index([jornada_id], map: "idx_visitas_jornada")
   @@index([vendedor_id, registrada_at(sort: Desc)], map: "idx_visitas_vendedor_fecha")
+}
+
+model chats_wpp {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  telefono           String         @unique @db.VarChar(40)
+  nombre_perfil      String?        @db.VarChar(160)
+  cliente_id         String?        @db.Uuid
+  en_atencion        Boolean        @default(false)
+  motivo_atencion    String?        @db.VarChar(20)
+  atendido_por       String?        @db.Uuid
+  no_leidos          Int            @default(0)
+  ultimo_entrante_at DateTime?      @db.Timestamptz(6)
+  ultimo_mensaje_at  DateTime       @default(now()) @db.Timestamptz(6)
+  ultimo_texto       String?        @db.VarChar(200)
+  created_at         DateTime       @default(now()) @db.Timestamptz(6)
+  cliente            clientes?      @relation(fields: [cliente_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  atendido           usuarios?      @relation(fields: [atendido_por], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  mensajes           mensajes_wpp[]
+
+  @@index([ultimo_mensaje_at(sort: Desc)], map: "idx_chats_wpp_ultimo")
+}
+
+model mensajes_wpp {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat_id    String    @db.Uuid
+  wamid      String?   @unique @db.VarChar(200)
+  direccion  String    @db.VarChar(10)
+  origen     String    @db.VarChar(12)
+  tipo       String    @default("text") @db.VarChar(30)
+  texto      String    @default("")
+  estado     String?   @db.VarChar(12)
+  error      String?
+  usuario_id String?   @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  chat       chats_wpp @relation(fields: [chat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  usuario    usuarios? @relation(fields: [usuario_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([chat_id, created_at], map: "idx_mensajes_wpp_chat")
 }

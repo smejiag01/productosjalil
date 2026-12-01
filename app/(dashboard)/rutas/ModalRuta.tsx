@@ -1,5 +1,6 @@
 "use client";
 
+import { useEsAdmin } from "@/components/useEsAdmin";
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { DIAS_OPCIONES } from "@/lib/dias-semana";
@@ -28,6 +29,7 @@ interface Props {
 
 export default function ModalRuta({ rutaInicial, empleados, onCerrar }: Props) {
   const router = useRouter();
+  const esAdmin = useEsAdmin();
   const esEdicion = !!rutaInicial;
 
   const [nombre, setNombre] = useState(rutaInicial?.nombre ?? "");
@@ -62,7 +64,7 @@ export default function ModalRuta({ rutaInicial, empleados, onCerrar }: Props) {
       descripcion: descripcion || null,
       dias_semana: diasSeleccionados,
       empleado_id: empleadoId || null,
-      activa,
+      ...(esAdmin && { activa }),
     };
 
     try {
@@ -142,7 +144,7 @@ export default function ModalRuta({ rutaInicial, empleados, onCerrar }: Props) {
             </select>
           </div>
 
-          {esEdicion && (
+          {esAdmin && esEdicion && (
             <div className="flex items-center gap-3">
               <label className="text-sm font-medium text-ink-800">Estado</label>
               <button type="button" onClick={() => setActiva(!activa)}
