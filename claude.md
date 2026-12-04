@@ -160,6 +160,7 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 ## App del vendedor (`/vendedor`)
 
 - Rol `vendedor` (se crea en Usuarios). `lib/rutas-acceso.ts` (`redireccionPorRol`) deja a repartidor y vendedor solo en su app y saca al admin de ellas.
+- (Repartidor) Al marcar **Entregado** el repartidor elige cómo pagó el cliente (`lib/pagos.ts`, `pedidos.forma_pago`, `prisma/sql/20261204_forma_pago_pedidos.sql`); se ve en el detalle del pedido y marca la X de Contado/Crédito/Trans en el consolidado diario. Deshacer la entrega la borra.
 - Cada visita del día tiene botón **Eliminar** (con confirmación; operación `eliminar_visita`; el admin también elimina con `DELETE /api/visitas/:id`). Las reglas de la cola y de unión con el servidor están en `lib/vendedor-cola.ts` (con tests): una visita borrada no puede "revivir" y los borrados/correcciones del panel se ven al abrir la app.
 - Cada visita del día tiene botón **Editar** (operación `editar_visita` en la cola, funciona sin señal; la hora y la ubicación originales no cambian).
 - Reemplaza el "Informe diario de visitas" en papel: **Iniciar día de visitas** (ciudad, hora y ubicación de ingreso) → **Registrar visita** (nicho, negocio, dirección, teléfono, contacto, observaciones; hora y ubicación automáticas) → **Finalizar día**.

@@ -164,6 +164,7 @@ model pedidos {
   devuelto_at           DateTime?            @db.Timestamptz(6)
   devuelto_por          String?              @db.Uuid
   sede_id               String?              @db.Uuid
+  forma_pago            String?              @db.VarChar(15)
   conversaciones        conversaciones_wpp[]
   items                 pedido_items[]
   cliente               clientes             @relation(fields: [cliente_id], references: [id], onUpdate: NoAction)

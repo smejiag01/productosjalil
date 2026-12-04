@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { esOperacion } from "@/lib/permisos";
+import { FORMAS_PAGO } from "@/lib/pagos";
 import { esTransicionValida, esRetrocesoValido, type EstadoPedido } from "@/lib/pedidos";
 import { notificarDespachoWhatsApp } from "@/lib/notificaciones/notificarDespacho";
 
@@ -21,6 +22,7 @@ const esquemaEstado = z
   .object({
     estado: z.enum(ESTADOS_VALIDOS, { error: "Estado inválido" }),
     motivo: z.string().max(1000).optional().nullable(),
+    forma_pago: z.enum(FORMAS_PAGO).optional(),
   })
   .refine((d) => d.estado !== "devuelto" || !!d.motivo?.trim(), {
     message: "El motivo de la devolución es obligatorio",
@@ -53,7 +55,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       );
     }
 
-    const { estado: nuevoEstado, motivo } = resultado.data;
+    const { estado: nuevoEstado, motivo, forma_pago } = resultado.data;
 
     const pedido = await prisma.pedidos.findUnique({
       where: { id: params.id },
@@ -98,7 +100,10 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     if (nuevoEstado === "confirmado" && esAvance) {
       data.confirmado_at = ahora;
     }
+    // Al deshacer una entrega se borra también cómo se había pagado
+    if (esRetroceso && pedido.estado === "entregado") data.forma_pago = null;
     if (nuevoEstado === "entregado") {
+      if (forma_pago) data.forma_pago = forma_pago;
       data.entregado_at = ahora;
       data.entregado_por = session.user.id;
     }

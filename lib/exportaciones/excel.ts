@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { marcasDePago } from "@/lib/pagos";
 import { ESTADOS, type EstadoPedido } from "@/lib/pedidos";
 import type { PedidoExportable } from "./consultas";
 
@@ -137,7 +138,8 @@ const FORMATO_PESOS = '"$"#,##0';
  * Consolidado diario: un libro con una hoja por ruta (una fila por cliente, una
  * columna por producto pedido ese día) — reemplaza la planilla que armaban
  * a mano para saber qué preparar por ruta. Al final de cada fila va el valor
- * de la factura y tres columnas vacías (contado, crédito, trans) para marcar.
+ * de la factura y las columnas contado, crédito y trans: la X sale sola cuando
+ * el repartidor registra cómo pagó el cliente; si no, queda vacía para marcarla a mano.
  */
 export function libroConsolidadoDiario(pedidos: PedidoExportable[], fecha: string): Buffer {
   const wb = XLSX.utils.book_new();
@@ -175,9 +177,7 @@ export function libroConsolidadoDiario(pedidos: PedidoExportable[], fecha: strin
         pedido.cliente.nombre,
         ...productos.map((prod) => cantidadPorProducto.get(prod) ?? ""),
         Number(pedido.total),
-        "",
-        "",
-        "",
+        ...marcasDePago(pedido.forma_pago),
       ]);
     });
 

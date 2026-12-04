@@ -81,6 +81,7 @@ export default async function RepartidorPage(props: {
       estado: p.estado,
       total: Number(p.total),
       notas: p.notas,
+      formaPago: p.forma_pago,
       rutaId: p.ruta_id as string,
       rutaNombre: nombreRuta.get(p.ruta_id as string) ?? "Sin nombre",
       cliente: {

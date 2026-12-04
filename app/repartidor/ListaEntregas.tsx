@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
@@ -30,6 +29,8 @@ import {
   siguienteParada,
 } from "@/lib/repartidor-progreso";
 import ModalDevolucion from "./ModalDevolucion";
+import ModalEntrega from "./ModalEntrega";
+import { etiquetaPago, type FormaPago } from "@/lib/pagos";
 
 interface Entrega {
   id: string;
@@ -38,6 +39,7 @@ interface Entrega {
   estado: string;
   total: number;
   notas: string | null;
+  formaPago: string | null;
   rutaId: string;
   rutaNombre: string;
   cliente: {
@@ -163,14 +165,14 @@ export default function ListaEntregas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entregas, filtro]);
 
-  async function marcarEntregado(id: string) {
+  async function marcarEntregado(id: string, formaPago: FormaPago) {
     setCargando(id);
     setError("");
     try {
       const res = await fetch(`/api/pedidos/${id}/estado`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado: "entregado" }),
+        body: JSON.stringify({ estado: "entregado", forma_pago: formaPago }),
       });
       const data = await res.json();
       if (!data.success) {
@@ -298,6 +300,10 @@ export default function ListaEntregas({
               </span>
             </div>
           </div>
+
+          {e.estado === "entregado" && etiquetaPago(e.formaPago) && (
+            <p className="text-base font-semibold text-ink-900">Pago: {etiquetaPago(e.formaPago)}</p>
+          )}
 
           {e.notas && (
             <p className="rounded-control border border-warn/60 bg-warn-soft p-3 text-base text-ink-900">
@@ -472,22 +478,15 @@ export default function ListaEntregas({
         </div>
       )}
 
-      <ConfirmDialog
-        open={entregaPorConfirmar !== null}
-        title="¿Entregaste este pedido?"
-        description={
-          entregaPorConfirmar
-            ? `${entregaPorConfirmar.cliente.nombre} · ${formatearPrecio(entregaPorConfirmar.total)}`
-            : undefined
-        }
-        confirmLabel="Sí, entregado"
-        cancelLabel="Todavía no"
-        tone="success"
-        size="xl"
-        loading={cargando !== null && cargando === entregaPorConfirmar?.id}
-        onConfirm={() => entregaPorConfirmar && marcarEntregado(entregaPorConfirmar.id)}
-        onCancel={() => setEntregaPorConfirmar(null)}
-      />
+      {entregaPorConfirmar && (
+        <ModalEntrega
+          cliente={entregaPorConfirmar.cliente.nombre}
+          total={entregaPorConfirmar.total}
+          cargando={cargando === entregaPorConfirmar.id}
+          onConfirmar={(forma) => marcarEntregado(entregaPorConfirmar.id, forma)}
+          onCerrar={() => setEntregaPorConfirmar(null)}
+        />
+      )}
 
       {devolucionPedidoId && (
         <ModalDevolucion
