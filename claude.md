@@ -12,7 +12,7 @@ Sistema de automatización de pedidos vía WhatsApp para una **carnicería** lla
 - **Moneda:** Pesos colombianos (COP) — siempre formatear precios con símbolo `$` y separador de miles con punto (ej: $1.250.000)
 - **Idioma del sistema:** Español (UI, variables, comentarios, mensajes de error, todo)
 
-El cliente maneja ~150 clientes organizados por rutas de entrega. Cada día se les envía un mensaje recordatorio por WhatsApp para que hagan su pedido; el cliente arma el pedido seleccionando opciones (no texto libre), y el pedido queda registrado en el dashboard. El sistema exporta los pedidos del día en Excel (detalle, matriz por ruta, resumen por cliente) y un PDF de despacho.
+El cliente maneja ~150 clientes organizados por rutas de entrega. Cada día se les envía un mensaje recordatorio por WhatsApp para que hagan su pedido; el cliente arma el pedido seleccionando opciones (no texto libre), y el pedido queda registrado en el dashboard. El sistema exporta los pedidos del día en Excel (detalle, consolidado diario, resumen por cliente) y un PDF de despacho.
 
 **Desarrollado por:** SMEJIA (Gustavo Upegui Gómez y Sebastián Mejía Garcés)
 
@@ -91,7 +91,7 @@ Estados de pedido: `pendiente`, `en_proceso`, `confirmado`, `en_reparto`, `entre
 4. **Módulo de clientes** — CRUD de clientes, asignación de precios individuales por producto.
 5. **Módulo de rutas** — crear/editar rutas, asignar clientes y día.
 6. **Módulo de empleados** — CRUD del personal.
-7. **Exportaciones** — Excel de pedidos, matriz por ruta, resumen por cliente, informes por rango y PDF de despacho. (La integración específica con Mekano quedó fuera de alcance.)
+7. **Exportaciones** — Excel de pedidos, consolidado diario (una hoja por ruta; al final valor de factura y casillas Contado/Crédito/Trans para marcar a mano), resumen por cliente, informes por rango y PDF de despacho. (La integración específica con Mekano quedó fuera de alcance.)
 8. **Módulo de configuración** — parámetros generales del negocio editables por el cliente: datos del negocio, textos y horarios de mensajes WhatsApp, cambio de contraseña del admin. Las credenciales sensibles (tokens Meta, API keys) van SOLO en variables de entorno, nunca en este módulo.
 
 ---

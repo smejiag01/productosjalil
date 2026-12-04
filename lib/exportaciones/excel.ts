@@ -129,12 +129,17 @@ function nombreHojaValido(nombre: string, usados: Set<string>): string {
   return final;
 }
 
+/** Columnas del final del consolidado: el valor sale del pedido; las otras se marcan con una X a mano. */
+export const COLUMNAS_PAGO = ["Valor factura", "Contado", "Crédito", "Trans"] as const;
+const FORMATO_PESOS = '"$"#,##0';
+
 /**
- * Libro con una hoja por ruta (formato matriz: una fila por cliente, una
+ * Consolidado diario: un libro con una hoja por ruta (una fila por cliente, una
  * columna por producto pedido ese día) — reemplaza la planilla que armaban
- * a mano para saber qué preparar por ruta.
+ * a mano para saber qué preparar por ruta. Al final de cada fila va el valor
+ * de la factura y tres columnas vacías (contado, crédito, trans) para marcar.
  */
-export function libroMatrizPorRuta(pedidos: PedidoExportable[], fecha: string): Buffer {
+export function libroConsolidadoDiario(pedidos: PedidoExportable[], fecha: string): Buffer {
   const wb = XLSX.utils.book_new();
   const nombresUsados = new Set<string>();
 
@@ -155,7 +160,7 @@ export function libroMatrizPorRuta(pedidos: PedidoExportable[], fecha: string): 
     const aoa: (string | number)[][] = [];
     aoa.push([nombre]);
     aoa.push([fecha]);
-    aoa.push(["#", "Cliente", ...productos]);
+    aoa.push(["#", "Cliente", ...productos, ...COLUMNAS_PAGO]);
 
     pedidosRuta.forEach((pedido, i) => {
       const cantidadPorProducto = new Map<string, number>();
@@ -169,11 +174,29 @@ export function libroMatrizPorRuta(pedidos: PedidoExportable[], fecha: string): 
         i + 1,
         pedido.cliente.nombre,
         ...productos.map((prod) => cantidadPorProducto.get(prod) ?? ""),
+        Number(pedido.total),
+        "",
+        "",
+        "",
       ]);
     });
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [{ wch: 4 }, { wch: 30 }, ...productos.map(() => ({ wch: 14 }))];
+    ws["!cols"] = [
+      { wch: 4 },
+      { wch: 30 },
+      ...productos.map(() => ({ wch: 14 })),
+      { wch: 16 }, // Valor factura
+      { wch: 10 }, // Contado
+      { wch: 10 }, // Crédito
+      { wch: 10 }, // Trans
+    ];
+    // Primera fila de clientes: 4 (título, fecha, encabezados → índice 3)
+    const columnaValor = 2 + productos.length;
+    pedidosRuta.forEach((_, i) => {
+      const celda = ws[XLSX.utils.encode_cell({ r: 3 + i, c: columnaValor })];
+      if (celda) celda.z = FORMATO_PESOS;
+    });
     XLSX.utils.book_append_sheet(wb, ws, nombreHojaValido(nombre, nombresUsados));
   }
 

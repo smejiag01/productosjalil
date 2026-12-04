@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireOperacion } from "@/lib/auth-guard";
 import { obtenerPedidosRango } from "@/lib/exportaciones/consultas";
-import { libroMatrizPorRuta } from "@/lib/exportaciones/excel";
+import { libroConsolidadoDiario } from "@/lib/exportaciones/excel";
 
 export async function GET(request: NextRequest) {
   const auth = await requireOperacion();
@@ -17,17 +17,17 @@ export async function GET(request: NextRequest) {
     }
 
     const pedidos = await obtenerPedidosRango(fecha, fecha, { excluirCancelados: true });
-    const buffer = libroMatrizPorRuta(pedidos, fecha);
+    const buffer = libroConsolidadoDiario(pedidos, fecha);
 
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="matriz-pedidos-${fecha}.xlsx"`,
+        "Content-Disposition": `attachment; filename="consolidado-diario-${fecha}.xlsx"`,
       },
     });
   } catch (error) {
-    console.error("Error al exportar matriz de pedidos:", error);
+    console.error("Error al exportar el consolidado diario:", error);
     return NextResponse.json(
       { success: false, error: "Error al generar el archivo Excel" },
       { status: 500 }

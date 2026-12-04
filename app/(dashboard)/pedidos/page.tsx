@@ -168,10 +168,10 @@ export default async function PedidosPage(
             <a
               href={`/api/pedidos/exportar-matriz?fecha=${fechaSeleccionada}`}
               className="h-11 px-3 lg:px-4 bg-white border border-ink-200 text-ink-800 rounded-control text-sm font-medium hover:bg-ink-50 transition-colors flex items-center gap-2"
-              title="Excel con una hoja por ruta, cliente x producto (para saber qué preparar)"
+              title="Excel con una hoja por ruta: qué preparar por cliente, el valor de la factura y casillas para contado, crédito y trans"
             >
               <TableIcon aria-hidden="true" className="w-4 h-4" />
-              <span className="hidden sm:inline">Matriz por ruta</span>
+              <span className="hidden sm:inline">Consolidado diario</span>
             </a>
             <a
               href={`/api/pedidos/exportar-por-cliente?fecha=${fechaSeleccionada}`}
