@@ -106,7 +106,7 @@ export default function SeccionCuenta({ correoActual, onGuardado }: Props) {
           Correo electrónico
         </h2>
         <p className="text-sm text-ink-600 mb-4">
-          Correo actual: <span className="font-medium text-ink-800">{correoActual}</span>
+          Correo actual: <span className="font-medium text-ink-800">{correoActual || "Sin correo registrado"}</span>
         </p>
 
         {errorCorreo && (

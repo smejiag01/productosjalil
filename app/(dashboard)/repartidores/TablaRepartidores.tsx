@@ -14,7 +14,7 @@ interface RutaOpt {
 interface Repartidor {
   id: string;
   nombre: string;
-  correo: string;
+  correo: string | null;
   activo: boolean;
   rutas_asignadas: RutaOpt[];
 }
@@ -90,7 +90,7 @@ export default function TablaRepartidores({
                       {r.activo ? "Activo" : "Inactivo"}
                     </span>
                   </div>
-                  <p className="text-xs text-ink-500 mt-0.5">{r.correo}</p>
+                  <p className="text-xs text-ink-500 mt-0.5">{r.correo ?? ""}</p>
                   <p className="text-xs text-ink-500 mt-0.5">
                     {r.rutas_asignadas.length > 0
                       ? r.rutas_asignadas.map((ru) => ru.nombre).join(", ")
@@ -129,7 +129,7 @@ export default function TablaRepartidores({
               filtrados.map((r) => (
                 <tr key={r.id} className="hover:bg-ink-50/50 transition-colors">
                   <td className="py-3 px-4 text-sm font-medium text-ink-900">{r.nombre}</td>
-                  <td className="py-3 px-4 text-sm text-ink-700">{r.correo}</td>
+                  <td className="py-3 px-4 text-sm text-ink-700">{r.correo ?? "—"}</td>
                   <td className="py-3 px-4 text-sm text-ink-700">
                     {r.rutas_asignadas.length > 0
                       ? r.rutas_asignadas.map((ru) => ru.nombre).join(", ")

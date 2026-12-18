@@ -11,7 +11,7 @@ interface Props {
   usuarioInicial?: {
     id: string;
     nombre: string;
-    correo: string;
+    correo: string | null;
     documento: string | null;
     rol: string;
     activo: boolean;
@@ -49,7 +49,7 @@ export default function ModalUsuario({ usuarioInicial, esUnoMismo, onCerrar }: P
 
     setCargando(true);
 
-    const body: Record<string, unknown> = { nombre, correo, rol, activo };
+    const body: Record<string, unknown> = { nombre, correo: correo.trim() || null, rol, activo };
     if (documento.trim()) body.documento = documento;
     if (!esEdicion) body.password = password;
     else if (password) body.password = password;
@@ -100,8 +100,8 @@ export default function ModalUsuario({ usuarioInicial, esUnoMismo, onCerrar }: P
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-ink-800 mb-1.5">Correo <span className="text-danger">*</span></label>
-            <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required
+            <label className="block text-sm font-medium text-ink-800 mb-1.5">Correo <span className="font-normal text-ink-500">(opcional)</span></label>
+            <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)}
               className={inputClass()} placeholder="usuario@productosjalil.com" />
           </div>
 

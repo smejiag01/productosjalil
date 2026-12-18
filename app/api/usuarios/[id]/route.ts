@@ -8,6 +8,12 @@ import { documentoValido, normalizarDocumento } from "@/lib/documento";
 
 
 
+const campoCorreo = z
+  .union([z.literal(""), z.string().trim().email("Correo inválido").max(160)])
+  .optional()
+  .nullable()
+  .transform((v) => (v ? v.toLowerCase() : null));
+
 const campoDocumento = z
   .string()
   .transform(normalizarDocumento)
@@ -16,7 +22,7 @@ const campoDocumento = z
 const esquemaActualizar = z.object({
   documento: campoDocumento.optional(),
   nombre: z.string().min(2).max(120).optional(),
-  correo: z.string().email("Correo inválido").max(160).optional(),
+  correo: campoCorreo,
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres").optional(),
   rol: z.enum(ROLES_VALIDOS, { error: "Rol inválido" }).optional(),
   activo: z.boolean().optional(),
@@ -84,7 +90,8 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
 
     const data: Record<string, unknown> = {};
     if (nombre !== undefined) data.nombre = nombre;
-    if (correo !== undefined) data.correo = correo;
+    // Solo se toca el correo si vino en la petición (vacío = quitarlo)
+    if (typeof body === "object" && body !== null && "correo" in body) data.correo = correo ?? null;
     if (documento !== undefined) data.documento = documento;
     if (rol !== undefined) data.rol = rol;
     if (activo !== undefined) data.activo = activo;

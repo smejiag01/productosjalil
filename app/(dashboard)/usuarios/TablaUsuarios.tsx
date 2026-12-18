@@ -9,7 +9,7 @@ import { buttonClass } from "@/components/ui/clases";
 interface Usuario {
   id: string;
   nombre: string;
-  correo: string;
+  correo: string | null;
   documento: string | null;
   rol: string;
   activo: boolean;
@@ -38,7 +38,7 @@ export default function TablaUsuarios({
   const filtrados = usuarios.filter((u) =>
     busqueda
       ? u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-        u.correo.toLowerCase().includes(busqueda.toLowerCase()) ||
+        (u.correo ?? "").toLowerCase().includes(busqueda.toLowerCase()) ||
         (u.documento ?? "").includes(busqueda.replace(/[\s.\-]/g, "").toUpperCase())
       : true
   );
@@ -129,7 +129,7 @@ export default function TablaUsuarios({
                     <p className="text-xs text-ink-700 mt-0.5">
                       {u.documento ? `Doc. ${u.documento}` : <span className="font-medium text-warn-soft-text">Sin documento</span>}
                     </p>
-                    <p className="text-xs text-ink-500 mt-0.5">{u.correo}</p>
+                    <p className="text-xs text-ink-500 mt-0.5">{u.correo || "Sin correo"}</p>
                     <p className="text-xs text-ink-500 mt-0.5">{ROL_LABELS[u.rol] ?? u.rol}</p>
                   </div>
                 </div>
@@ -181,7 +181,7 @@ export default function TablaUsuarios({
                     <td className="py-3 px-4 text-sm tabular-nums text-ink-900">
                       {u.documento ?? <span className="font-medium text-warn-soft-text">Sin documento</span>}
                     </td>
-                    <td className="py-3 px-4 text-sm text-ink-700">{u.correo}</td>
+                    <td className="py-3 px-4 text-sm text-ink-700">{u.correo || "—"}</td>
                     <td className="py-3 px-4 text-sm text-ink-700">{ROL_LABELS[u.rol] ?? u.rol}</td>
                     <td className="py-3 px-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${u.activo ? "bg-ok-soft border-ok/30 text-ok" : "bg-danger-soft border-danger/30 text-danger"}`}>

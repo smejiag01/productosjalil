@@ -8,6 +8,12 @@ import { documentoValido, normalizarDocumento } from "@/lib/documento";
 
 
 
+const campoCorreo = z
+  .union([z.literal(""), z.string().trim().email("Correo inválido").max(160)])
+  .optional()
+  .nullable()
+  .transform((v) => (v ? v.toLowerCase() : null));
+
 const campoDocumento = z
   .string()
   .transform(normalizarDocumento)
@@ -16,7 +22,7 @@ const campoDocumento = z
 const esquemaUsuario = z.object({
   documento: campoDocumento,
   nombre: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(120),
-  correo: z.string().email("Correo inválido").max(160),
+  correo: campoCorreo,
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
   rol: z.enum(ROLES_VALIDOS, { error: "Rol inválido" }),
   activo: z.boolean().optional(),
@@ -67,7 +73,7 @@ export async function POST(request: NextRequest) {
     const password_hash = await hash(password, 12);
 
     const usuario = await prisma.usuarios.create({
-      data: { nombre, correo, documento, password_hash, rol, activo: activo ?? true },
+      data: { nombre, correo: correo ?? null, documento, password_hash, rol, activo: activo ?? true },
       select: { id: true, nombre: true, correo: true, documento: true, rol: true, activo: true, created_at: true },
     });
 

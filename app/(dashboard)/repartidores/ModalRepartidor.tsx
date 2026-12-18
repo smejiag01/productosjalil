@@ -17,7 +17,7 @@ interface Props {
   repartidorInicial?: {
     id: string;
     nombre: string;
-    correo: string;
+    correo: string | null;
     activo: boolean;
     rutas_asignadas: RutaOpt[];
   } | null;

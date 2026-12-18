@@ -180,7 +180,7 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 
 ## Ingreso al panel
 
-- Login de `/login` (admin, repartidor, vendedor) con **número de documento** + contraseña (`usuarios.documento`, normalizado sin puntos/espacios, índice único parcial; `lib/documento.ts` con tests; `prisma/sql/20261110_usuarios_documento.sql`). Mientras haya usuarios sin documento, escribir el correo en ese campo también funciona. El documento se asigna en Usuarios (obligatorio al crear).
+- Login de `/login` (admin, repartidor, vendedor) con **número de documento** + contraseña (`usuarios.documento`, normalizado sin puntos/espacios, índice único parcial; `lib/documento.ts` con tests; `prisma/sql/20261110_usuarios_documento.sql`). Mientras haya usuarios sin documento, escribir el correo en ese campo también funciona. El documento se asigna en Usuarios (obligatorio al crear); el correo es opcional (`usuarios.correo` acepta vacío, `prisma/sql/20261218_usuarios_correo_opcional.sql`).
 
 ## Pruebas, base de datos y dependencias
 
