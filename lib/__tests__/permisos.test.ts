@@ -23,6 +23,7 @@ describe("permisos del coordinador", () => {
   it.each([
     "/",
     "/analiticas",
+    "/gerencia",
     "/productos",
     "/productos/nuevo",
     "/categorias",

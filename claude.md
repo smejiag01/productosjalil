@@ -150,6 +150,11 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - `POST /api/ubicacion/resolver` (solo admin) convierte enlaces de Google Maps, incluidos los cortos `maps.app.goo.gl`, en coordenadas; solo sigue redirecciones hacia dominios de Google (`lib/ubicacion.ts`, con tests).
 - El repartidor navega con las coordenadas de la sede; si no hay sede o es la principal, usa las del cliente.
 
+## Gerencia (`/gerencia`, solo admin)
+
+- Centro de operaciones del día: indicadores (ventas, pedidos, ticket, % entregado y cobro por forma de pago, comparados con el mismo día de la semana pasada), estado de los pedidos, tarjetas por ruta, alertas que piden acción y equipo en campo (repartidores y vendedores). Se filtra por fecha de entrega (`pedidos.fecha_pedido`) y se refresca solo cada minuto.
+- Reglas puras en `lib/gerencia.ts` (con tests); consultas en `lib/gerencia-servidor.ts`, compartidas por la página y por `GET /api/gerencia?fecha=` (solo admin). Los cancelados no cuentan como venta.
+
 ## Rol Coordinador y bandeja de chats (`/chats`)
 
 - Rol `coordinador`: atiende clientes, mueve pedidos y organiza rutas. Sus pantallas están en `lib/permisos.ts` (lista de lo permitido, con tests; empieza en `/chats`). Los endpoints que comparte con el admin usan `requireOperacion`; precios, catálogo, cambios de inventario, modificar productos de un pedido, archivar/eliminar clientes o rutas y las cuentas de usuarios son solo del admin (en Repartidores solo asigna rutas).

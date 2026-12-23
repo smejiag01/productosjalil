@@ -9,6 +9,7 @@ import Sheet from "@/components/ui/Sheet";
 import { MarcaPJ } from "@/components/ui/Logo";
 import {
   ChartColumn,
+  Gauge,
   IdCard,
   House,
   LayoutGrid,
@@ -44,6 +45,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
   {
     titulo: "Operación",
     items: [
+      { nombre: "Gerencia", href: "/gerencia", Icono: Gauge },
       { nombre: "Chats", href: "/chats", Icono: MessageCircle },
       { nombre: "Pedidos", href: "/pedidos", Icono: ShoppingBag },
       { nombre: "Rutas", href: "/rutas", Icono: Route },
