@@ -155,6 +155,11 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - `/cartera` lista los clientes con saldo y totales por tramo; `/cartera/[clienteId]` muestra facturas pendientes, abonos (eliminables) y el formulario de abono. Consultas en `lib/cartera-servidor.ts`; `POST /api/cartera/abonos` y `DELETE /api/cartera/abonos/:id` (`requireAdmin`; el abono no puede tener fecha futura).
 - Un abono mayor que la deuda queda como saldo a favor. No hay plazo de crédito por cliente: la antigüedad se cuenta desde la entrega.
 
+## Importar precios (`/importar`, solo admin)
+
+- Sube un Excel con precios por cliente y muestra una vista previa (nuevos, cambios, iguales y avisos) antes de guardar. Formato: primera fila = encabezados; primera columna = cliente (nombre, NIT, teléfono o código Mekano); las demás columnas = nombre exacto de un producto; celda vacía = no tocar. La plantilla (`GET /api/importar/precios/plantilla`) trae los precios actuales de todos los clientes activos.
+- `POST /api/importar/precios` (`requireAdmin`, multipart `archivo` + `modo`): `vista-previa` solo calcula; `aplicar` vuelve a leer el archivo y recalcula contra la BD antes de guardar. Reglas puras en `lib/importar-precios.ts` (con tests): precios al estilo colombiano (`$33.390`), clientes repetidos o no encontrados se omiten y se avisan. No redondea (la regla de 33.390 → 33.400 se aplicó a mano en un caso puntual).
+
 ## Ubicación en Google Maps (clientes y sedes)
 
 - `components/UbicacionMapa.tsx` reemplaza los campos manuales de latitud/longitud: dirección + buscador de lugares + mapa con pin arrastrable. Lo usan `ModalCliente` y `ModalSede`; `clientes` y `sedes` guardan `latitud`/`longitud` (la pantalla solo muestra "Ver en Google Maps").

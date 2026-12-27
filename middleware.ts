@@ -47,6 +47,7 @@ export const config = {
     "/chats/:path*",
     "/gerencia/:path*",
     "/cartera/:path*",
+    "/importar/:path*",
     "/pedidos/:path*",
     "/analiticas/:path*",
     "/productos/:path*",

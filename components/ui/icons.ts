@@ -30,6 +30,7 @@ export {
   Flag,
   Gauge,
   Wallet,
+  FileUp,
   Gift,
   House,
   IdCard,

@@ -11,6 +11,7 @@ import {
   ChartColumn,
   Gauge,
   Wallet,
+  FileUp,
   IdCard,
   House,
   LayoutGrid,
@@ -59,6 +60,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
     titulo: "Catálogo",
     items: [
       { nombre: "Productos", href: "/productos", Icono: Tag },
+      { nombre: "Importar precios", href: "/importar", Icono: FileUp },
       { nombre: "Categorías", href: "/categorias", Icono: LayoutGrid },
       { nombre: "Inventarios", href: "/inventarios", Icono: Package },
     ],
