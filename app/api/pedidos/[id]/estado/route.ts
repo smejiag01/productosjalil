@@ -224,6 +224,44 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       }
     }
 
+    // Al deshacer una entrega las unidades vuelven al inventario (lo mismo que
+    // salió al entregar: si fue parcial, solo lo entregado) y queda el movimiento.
+    if (esRetroceso && pedido.estado === "entregado") {
+      const cantidadPorProducto = new Map<string, number>();
+      for (const item of pedido.items) {
+        cantidadPorProducto.set(item.producto_id, (cantidadPorProducto.get(item.producto_id) ?? 0) + Number(item.cantidad));
+      }
+      const itemsInventario = await prisma.inventario_items.findMany({
+        where: { producto_id: { in: Array.from(cantidadPorProducto.keys()) }, tipo: "producto_terminado" },
+      });
+      if (itemsInventario.length > 0) {
+        await prisma.$transaction(
+          itemsInventario.flatMap((inv) => {
+            const cantidad = cantidadPorProducto.get(inv.producto_id!)!;
+            const cantidadAnterior = Number(inv.stock_actual);
+            const cantidadNueva = cantidadAnterior + cantidad;
+            return [
+              prisma.inventario_movimientos.create({
+                data: {
+                  item_id: inv.id,
+                  tipo: "entrada",
+                  motivo: "ajuste_manual",
+                  cantidad,
+                  cantidad_anterior: cantidadAnterior,
+                  cantidad_nueva: cantidadNueva,
+                  notas: `Entrega deshecha del pedido ${pedido.id.slice(0, 8).toUpperCase()}`,
+                  usuario_id: session.user.id,
+                  referencia_tipo: "pedido",
+                  referencia_id: pedido.id,
+                },
+              }),
+              prisma.inventario_items.update({ where: { id: inv.id }, data: { stock_actual: cantidadNueva } }),
+            ];
+          })
+        );
+      }
+    }
+
     // El repartidor puede marcar entregado/devuelto directo desde "confirmado"
     // (sin pasar por el despacho de ruta) cuando ya salió con el pedido antes
     // de que el admin despachara la ruta en el sistema. En ese caso el cliente

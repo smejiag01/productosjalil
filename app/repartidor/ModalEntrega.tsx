@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import QtyStepper from "@/components/ui/QtyStepper";
+import { Camera } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { formatearPrecio } from "@/lib/formato";
 import { ETIQUETA_PAGO, FORMAS_PAGO, type FormaPago } from "@/lib/pagos";
@@ -20,7 +21,7 @@ interface Props {
   total: number;
   items: ItemEntrega[];
   cargando: boolean;
-  onConfirmar: (forma: FormaPago, devoluciones: { item_id: string; cantidad: number }[]) => void;
+  onConfirmar: (forma: FormaPago, devoluciones: { item_id: string; cantidad: number }[], foto: File | null) => void;
   onCerrar: () => void;
 }
 
@@ -29,6 +30,8 @@ export default function ModalEntrega({ cliente, total, items, cargando, onConfir
   const [forma, setForma] = useState<FormaPago | null>(null);
   const [parcial, setParcial] = useState(false);
   const [devuelto, setDevuelto] = useState<Record<string, number>>({});
+  const [foto, setFoto] = useState<File | null>(null);
+  const entradaFoto = useRef<HTMLInputElement>(null);
 
   const devoluciones = useMemo(
     () => Object.entries(devuelto).filter(([, c]) => c > 0).map(([item_id, cantidad]) => ({ item_id, cantidad })),
@@ -58,7 +61,7 @@ export default function ModalEntrega({ cliente, total, items, cargando, onConfir
           <Button
             variant="success"
             size="xl"
-            onClick={() => forma && onConfirmar(forma, parcial ? devoluciones : [])}
+            onClick={() => forma && onConfirmar(forma, parcial ? devoluciones : [], foto)}
             disabled={!forma || todoDevuelto}
             loading={cargando}
           >
@@ -84,6 +87,14 @@ export default function ModalEntrega({ cliente, total, items, cargando, onConfir
           ))}
         </div>
       </fieldset>
+
+      <div className="mt-4 border-t border-ink-200 pt-4">
+        <input ref={entradaFoto} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Foto de la entrega" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+        <Button variant="secondary" size="lg" fullWidth leftIcon={<Camera aria-hidden="true" className="h-5 w-5" />} onClick={() => entradaFoto.current?.click()}>
+          {foto ? "Cambiar foto de la entrega" : "Tomar foto de la entrega (opcional)"}
+        </Button>
+        {foto && <p className="mt-1 text-sm font-medium text-ok">Foto lista: {foto.name}</p>}
+      </div>
 
       <div className="mt-4 border-t border-ink-200 pt-4">
         <label className="flex min-h-12 cursor-pointer items-center gap-3 text-base font-semibold text-ink-900">

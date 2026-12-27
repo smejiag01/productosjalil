@@ -128,6 +128,15 @@ export default async function DetallePedidoPage(
             <div className="flex justify-between text-sm"><span className="text-ink-600">Ruta</span><span className="text-ink-900 font-medium">{pedido.ruta?.nombre ?? "Sin ruta"}</span></div>
             <div className="flex justify-between text-sm items-center"><span className="text-ink-600">Estado</span><BadgeEstado estado={estado} /></div>
             {etiquetaPago(pedido.forma_pago) && <div className="flex justify-between text-sm"><span className="text-ink-600">Forma de pago</span><span className="text-ink-900 font-medium">{etiquetaPago(pedido.forma_pago)}</span></div>}
+            {pedido.foto_entrega_url && (
+              <div>
+                <p className="mb-1 text-xs text-ink-600">Foto de la entrega</p>
+                <a href={pedido.foto_entrega_url} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={pedido.foto_entrega_url} alt="Foto de la entrega" className="max-h-64 w-full rounded-control border border-ink-200 object-cover" />
+                </a>
+              </div>
+            )}
             {pedido.total_original !== null && (
               <div className="rounded-control bg-warn-soft p-2.5 text-sm text-ink-900">
                 <p className="font-semibold">Entrega parcial</p>

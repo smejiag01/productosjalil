@@ -31,6 +31,7 @@ export {
   Gauge,
   Wallet,
   FileUp,
+  Camera,
   Gift,
   House,
   IdCard,

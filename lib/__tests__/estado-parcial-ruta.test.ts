@@ -106,5 +106,11 @@ describe("PATCH estado con entrega parcial", () => {
     const items = llamadas.filter((l) => l.tabla === "pedido_items").map((l) => l.args);
     expect(items).toContainEqual({ where: { id: A }, data: { cantidad: 10, subtotal: 10000, cantidad_devuelta: 0 } });
     expect(items).toContainEqual({ where: { id: B }, data: { cantidad: 4, subtotal: 10000, cantidad_devuelta: 0 } });
+    // Las unidades entregadas (7 y 3) vuelven al inventario
+    const entradas = llamadas.filter((l) => l.tabla === "inventario_movimientos").map((l) => (l.args as { data: { tipo: string; item_id: string; cantidad: number; cantidad_nueva: number } }).data);
+    expect(entradas).toEqual(expect.arrayContaining([
+      expect.objectContaining({ tipo: "entrada", item_id: "i1", cantidad: 7, cantidad_nueva: 107 }),
+      expect.objectContaining({ tipo: "entrada", item_id: "i2", cantidad: 3, cantidad_nueva: 53 }),
+    ]));
   });
 });

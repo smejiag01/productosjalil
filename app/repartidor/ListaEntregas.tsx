@@ -31,6 +31,7 @@ import {
 import ModalDevolucion from "./ModalDevolucion";
 import ModalEntrega from "./ModalEntrega";
 import { etiquetaPago, type FormaPago } from "@/lib/pagos";
+import { comprimirFoto } from "@/lib/imagen-cliente";
 
 interface Entrega {
   id: string;
@@ -165,7 +166,7 @@ export default function ListaEntregas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entregas, filtro]);
 
-  async function marcarEntregado(id: string, formaPago: FormaPago, devoluciones: { item_id: string; cantidad: number }[]) {
+  async function marcarEntregado(id: string, formaPago: FormaPago, devoluciones: { item_id: string; cantidad: number }[], foto: File | null) {
     setCargando(id);
     setError("");
     try {
@@ -178,6 +179,18 @@ export default function ListaEntregas({
       if (!data.success) {
         setError(data.error || "Error al actualizar el pedido");
         return;
+      }
+      // La entrega ya quedó registrada; la foto va aparte para que un fallo de subida no la afecte
+      if (foto) {
+        try {
+          const form = new FormData();
+          form.append("foto", await comprimirFoto(foto));
+          const resFoto = await fetch(`/api/pedidos/${id}/foto-entrega`, { method: "POST", body: form });
+          const jsonFoto = await resFoto.json();
+          if (!jsonFoto.success) setError(`Entregado, pero la foto no se guardó: ${jsonFoto.error ?? "error desconocido"}`);
+        } catch {
+          setError("Entregado, pero la foto no se guardó. Revisa la conexión.");
+        }
       }
       router.refresh();
     } catch {
@@ -485,7 +498,7 @@ export default function ListaEntregas({
           total={entregaPorConfirmar.total}
           items={entregaPorConfirmar.items}
           cargando={cargando === entregaPorConfirmar.id}
-          onConfirmar={(forma, devoluciones) => marcarEntregado(entregaPorConfirmar.id, forma, devoluciones)}
+          onConfirmar={(forma, devoluciones, foto) => marcarEntregado(entregaPorConfirmar.id, forma, devoluciones, foto)}
           onCerrar={() => setEntregaPorConfirmar(null)}
         />
       )}
