@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { esOperacion } from "@/lib/permisos";
 import { FORMAS_PAGO } from "@/lib/pagos";
+import { calcularEntregaParcial, esquemaDevoluciones } from "@/lib/devolucion-parcial";
 import { esTransicionValida, esRetrocesoValido, type EstadoPedido } from "@/lib/pedidos";
 import { registrarCambio } from "@/lib/historial-servidor";
 import { notificarDespachoWhatsApp } from "@/lib/notificaciones/notificarDespacho";
@@ -24,6 +25,7 @@ const esquemaEstado = z
     estado: z.enum(ESTADOS_VALIDOS, { error: "Estado inválido" }),
     motivo: z.string().max(1000).optional().nullable(),
     forma_pago: z.enum(FORMAS_PAGO).optional(),
+    devoluciones: esquemaDevoluciones.optional(),
   })
   .refine((d) => d.estado !== "devuelto" || !!d.motivo?.trim(), {
     message: "El motivo de la devolución es obligatorio",
@@ -56,7 +58,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       );
     }
 
-    const { estado: nuevoEstado, motivo, forma_pago } = resultado.data;
+    const { estado: nuevoEstado, motivo, forma_pago, devoluciones } = resultado.data;
 
     const pedido = await prisma.pedidos.findUnique({
       where: { id: params.id },
@@ -114,10 +116,56 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       data.devolucion_motivo = motivo;
     }
 
-    const pedidoActualizado = await prisma.pedidos.update({
-      where: { id: params.id },
-      data,
-    });
+    // Entrega parcial: lo que el cliente no recibió se descuenta del pedido.
+    // Lo entregado queda en cada línea (cantidad y subtotal) y lo devuelto en
+    // cantidad_devuelta, así los exportables y la cartera ya usan lo real.
+    const cantidadEntregada = new Map<string, number>();
+    const operacionesItems = [];
+    if (nuevoEstado === "entregado" && esAvance && devoluciones && devoluciones.length > 0) {
+      const parcial = calcularEntregaParcial(
+        pedido.items.map((i) => ({ id: i.id, cantidad: Number(i.cantidad), precio_unitario: Number(i.precio_unitario) })),
+        devoluciones
+      );
+      if ("error" in parcial) {
+        return NextResponse.json({ success: false, error: parcial.error }, { status: 400 });
+      }
+      if (parcial.hayDevolucion) {
+        data.total = parcial.totalEntregado;
+        data.total_original = parcial.totalOriginal;
+        for (const it of parcial.items) {
+          cantidadEntregada.set(it.id, it.cantidad);
+          if (it.devuelta > 0) {
+            operacionesItems.push(
+              prisma.pedido_items.update({
+                where: { id: it.id },
+                data: { cantidad: it.cantidad, subtotal: it.subtotal, cantidad_devuelta: it.devuelta },
+              })
+            );
+          }
+        }
+      }
+    }
+    // Al deshacer una entrega parcial el pedido vuelve a como se pidió
+    if (esRetroceso && pedido.estado === "entregado" && pedido.total_original !== null) {
+      data.total = pedido.total_original;
+      data.total_original = null;
+      for (const i of pedido.items) {
+        if (Number(i.cantidad_devuelta) > 0) {
+          const cantidad = Math.round((Number(i.cantidad) + Number(i.cantidad_devuelta)) * 100) / 100;
+          operacionesItems.push(
+            prisma.pedido_items.update({
+              where: { id: i.id },
+              data: { cantidad, subtotal: Math.round(cantidad * Number(i.precio_unitario) * 100) / 100, cantidad_devuelta: 0 },
+            })
+          );
+        }
+      }
+    }
+
+    const [pedidoActualizado] = await prisma.$transaction([
+      prisma.pedidos.update({ where: { id: params.id }, data }),
+      ...operacionesItems,
+    ]);
 
     await registrarCambio({
       usuario: session.user,
@@ -125,7 +173,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       entidadId: params.id,
       titulo: `Pedido ${params.id.slice(0, 8).toUpperCase()} · ${pedido.cliente.nombre}`,
       accion: "estado",
-      detalle: { campos: [{ etiqueta: "Estado", antes: pedido.estado, despues: nuevoEstado }], ...(forma_pago ? { forma_pago } : {}), ...(motivo ? { motivo } : {}) },
+      detalle: { campos: [{ etiqueta: "Estado", antes: pedido.estado, despues: nuevoEstado }], ...(forma_pago ? { forma_pago } : {}), ...(cantidadEntregada.size ? { devolucion_parcial: `${devoluciones?.length ?? 0} producto(s) · total ${Number(data.total)}` } : {}), ...(motivo ? { motivo } : {}) },
     });
 
     // Al entregarse de verdad (no al deshacer hacia "entregado", eso no
@@ -136,7 +184,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       const cantidadPorProducto = new Map<string, number>();
       for (const item of pedido.items) {
         const actual = cantidadPorProducto.get(item.producto_id) ?? 0;
-        cantidadPorProducto.set(item.producto_id, actual + Number(item.cantidad));
+        cantidadPorProducto.set(item.producto_id, actual + (cantidadEntregada.get(item.id) ?? Number(item.cantidad)));
       }
 
       const productoIds = Array.from(cantidadPorProducto.keys());

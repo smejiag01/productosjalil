@@ -128,6 +128,15 @@ export default async function DetallePedidoPage(
             <div className="flex justify-between text-sm"><span className="text-ink-600">Ruta</span><span className="text-ink-900 font-medium">{pedido.ruta?.nombre ?? "Sin ruta"}</span></div>
             <div className="flex justify-between text-sm items-center"><span className="text-ink-600">Estado</span><BadgeEstado estado={estado} /></div>
             {etiquetaPago(pedido.forma_pago) && <div className="flex justify-between text-sm"><span className="text-ink-600">Forma de pago</span><span className="text-ink-900 font-medium">{etiquetaPago(pedido.forma_pago)}</span></div>}
+            {pedido.total_original !== null && (
+              <div className="rounded-control bg-warn-soft p-2.5 text-sm text-ink-900">
+                <p className="font-semibold">Entrega parcial</p>
+                <p>
+                  Se pidieron {formatearPrecio(Number(pedido.total_original))} y se entregaron {formatearPrecio(Number(pedido.total))}.
+                  {pedido.items.filter((i) => Number(i.cantidad_devuelta) > 0).map((i) => ` No recibió ${Number(i.cantidad_devuelta)} × ${i.producto_nombre}.`).join("")}
+                </p>
+              </div>
+            )}
             {pedido.confirmado_at && <div className="flex justify-between text-sm"><span className="text-ink-600">Confirmado</span><span className="text-ink-900 font-medium">{formatearFechaHora(pedido.confirmado_at)}</span></div>}
             {pedido.notas && <div className="pt-2 border-t border-ink-100"><p className="text-xs text-ink-600 mb-1">Notas</p><p className="text-sm text-ink-800">{pedido.notas}</p></div>}
           </div>

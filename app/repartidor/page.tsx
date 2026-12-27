@@ -97,6 +97,8 @@ export default async function RepartidorPage(props: {
         id: i.id,
         nombre: i.producto_nombre,
         cantidad: Number(i.cantidad),
+        precio: Number(i.precio_unitario),
+        devuelta: Number(i.cantidad_devuelta),
       })),
     };
   });

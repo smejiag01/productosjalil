@@ -50,7 +50,7 @@ interface Entrega {
     latitud: number | null;
     longitud: number | null;
   };
-  items: { id: string; nombre: string; cantidad: number }[];
+  items: { id: string; nombre: string; cantidad: number; precio: number; devuelta: number }[];
 }
 
 const FILTROS: { key: string; label: string }[] = [
@@ -165,14 +165,14 @@ export default function ListaEntregas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entregas, filtro]);
 
-  async function marcarEntregado(id: string, formaPago: FormaPago) {
+  async function marcarEntregado(id: string, formaPago: FormaPago, devoluciones: { item_id: string; cantidad: number }[]) {
     setCargando(id);
     setError("");
     try {
       const res = await fetch(`/api/pedidos/${id}/estado`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado: "entregado", forma_pago: formaPago }),
+        body: JSON.stringify({ estado: "entregado", forma_pago: formaPago, ...(devoluciones.length ? { devoluciones } : {}) }),
       });
       const data = await res.json();
       if (!data.success) {
@@ -290,6 +290,7 @@ export default function ListaEntregas({
               {e.items.map((it) => (
                 <li key={it.id} className="text-base text-ink-900">
                   <span className="font-semibold tabular-nums">{it.cantidad}</span> × {it.nombre}
+                  {it.devuelta > 0 && <span className="ml-2 text-sm font-medium text-danger">no recibió {it.devuelta}</span>}
                 </li>
               ))}
             </ul>
@@ -482,8 +483,9 @@ export default function ListaEntregas({
         <ModalEntrega
           cliente={entregaPorConfirmar.cliente.nombre}
           total={entregaPorConfirmar.total}
+          items={entregaPorConfirmar.items}
           cargando={cargando === entregaPorConfirmar.id}
-          onConfirmar={(forma) => marcarEntregado(entregaPorConfirmar.id, forma)}
+          onConfirmar={(forma, devoluciones) => marcarEntregado(entregaPorConfirmar.id, forma, devoluciones)}
           onCerrar={() => setEntregaPorConfirmar(null)}
         />
       )}
