@@ -182,6 +182,7 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 
 - Centro de operaciones del día: indicadores (ventas, pedidos, ticket, % entregado y cobro por forma de pago, comparados con el mismo día de la semana pasada), estado de los pedidos, tarjetas por ruta, alertas que piden acción y equipo en campo (repartidores y vendedores). Se filtra por fecha de entrega (`pedidos.fecha_pedido`) y se refresca solo cada minuto.
 - Reglas puras en `lib/gerencia.ts` (con tests); consultas en `lib/gerencia-servidor.ts`, compartidas por la página y por `GET /api/gerencia?fecha=` (solo admin). Los cancelados no cuentan como venta.
+- Debajo del centro de operaciones va la sección **Comercial · últimos 30 días** (`SeccionComercial`, renderizada en el servidor): ventas, pedidos, clientes y ticket frente a los 30 días anteriores, ventas por día, mejores clientes y productos, clientes activos sin pedir hace más de 21 días y el saldo de cartera. Reglas puras en `lib/gerencia-comercial.ts` (con tests); consulta en `lib/gerencia-comercial-servidor.ts`. No cuenta cancelados ni devueltos.
 
 ## Rol Coordinador y bandeja de chats (`/chats`)
 

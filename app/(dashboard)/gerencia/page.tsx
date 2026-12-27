@@ -4,7 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { hoyStr } from "@/lib/analiticas/periodos";
 import { obtenerResumenGerencia } from "@/lib/gerencia-servidor";
 import { resolverFecha } from "@/lib/repartidor-fechas";
+import { obtenerResumenComercial } from "@/lib/gerencia-comercial-servidor";
 import PanelGerencia from "./PanelGerencia";
+import SeccionComercial from "./SeccionComercial";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,11 @@ export default async function GerenciaPage(props: { searchParams: Promise<{ fech
   if (session?.user?.rol !== "admin") redirect("/");
 
   const { fecha } = await props.searchParams;
-  const inicial = await obtenerResumenGerencia(resolverFecha(fecha, hoyStr()));
-  return <PanelGerencia inicial={inicial} />;
+  const [inicial, comercial] = await Promise.all([obtenerResumenGerencia(resolverFecha(fecha, hoyStr())), obtenerResumenComercial(hoyStr())]);
+  return (
+    <>
+      <PanelGerencia inicial={inicial} />
+      <SeccionComercial r={comercial} />
+    </>
+  );
 }
