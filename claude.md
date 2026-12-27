@@ -143,6 +143,12 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - **Pedido** (`POST /api/tienda/pedidos`): transaccional; el servidor recalcula TODO (precios, subtotales, total) y valida que `fecha_entrega` esté entre las fechas reales de la ruta del cliente (`lib/fechas-entrega.ts`), que `sede_id` sea del cliente y esté activa, que el cliente tenga ruta y que los productos sigan activos. Máximo 10 pedidos por hora por cliente.
 - **Aviso a n8n**: tras crear el pedido se hace un POST best-effort (nunca afecta al pedido) a `N8N_PEDIDO_WEBHOOK_URL` con `{ pedido_id, telefono }` y el header `x-internal-secret` (`N8N_PEDIDO_WEBHOOK_SECRET`) para que n8n envíe el WhatsApp de confirmación.
 
+## Nuevo pedido desde el panel (`/pedidos/nuevo`)
+
+- Admin y Coordinador toman pedidos por teléfono/WhatsApp: buscan el cliente, agregan productos (precio del cliente o base) y eligen fecha y sede. `POST /api/pedidos` (`requireOperacion`) y `GET /api/pedidos/contexto?cliente_id=` (fechas de su ruta, sedes y lista de precios).
+- La tienda y el panel comparten `lib/pedido-servidor.ts` (`crearPedidoConPrecios`, `resolverSedeEntrega`): el servidor recalcula precios y total, suma productos repetidos y exige sede si hay varias. El panel permite fechas fuera de los días de la ruta (avisa) entre hoy y 60 días (`lib/pedido-panel.ts`, con tests).
+- La nota del pedido queda como `[Panel · nombre] ...` para saber quién lo tomó. Tras crearlo se avisa a n8n igual que en la tienda (`lib/notificaciones/notificarPedido.ts`).
+
 ## Ubicación en Google Maps (clientes y sedes)
 
 - `components/UbicacionMapa.tsx` reemplaza los campos manuales de latitud/longitud: dirección + buscador de lugares + mapa con pin arrastrable. Lo usan `ModalCliente` y `ModalSede`; `clientes` y `sedes` guardan `latitud`/`longitud` (la pantalla solo muestra "Ver en Google Maps").

@@ -9,7 +9,7 @@ import SelectorRango from "./SelectorRango";
 import DespacharRutas from "./DespacharRutas";
 import PanelInformes from "./PanelInformes";
 
-import { Download, FileIcon, TableIcon, Users } from "@/components/ui/icons";
+import { Download, FileIcon, Plus, TableIcon, Users } from "@/components/ui/icons";
 export const dynamic = "force-dynamic";
 
 function fechaBogota(): Date {
@@ -146,6 +146,7 @@ export default async function PedidosPage(
       <div className="flex items-start justify-between mb-4 gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold text-ink-900 lg:text-3xl">Pedidos</h1>
+          <Link href="/pedidos/nuevo" className="mt-2 inline-flex h-11 items-center gap-2 rounded-control bg-brand px-4 text-sm font-medium text-white hover:bg-brand-700"><Plus aria-hidden="true" className="h-4 w-4" />Nuevo pedido</Link>
         </div>
         {(vistaActual === "fecha" || vistaActual === "todos") && (
           <div className="flex items-center gap-2 flex-shrink-0">
