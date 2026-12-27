@@ -29,6 +29,7 @@ export {
   EyeOff,
   Flag,
   Gauge,
+  Wallet,
   Gift,
   House,
   IdCard,

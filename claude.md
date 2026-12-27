@@ -149,6 +149,12 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - La tienda y el panel comparten `lib/pedido-servidor.ts` (`crearPedidoConPrecios`, `resolverSedeEntrega`): el servidor recalcula precios y total, suma productos repetidos y exige sede si hay varias. El panel permite fechas fuera de los días de la ruta (avisa) entre hoy y 60 días (`lib/pedido-panel.ts`, con tests).
 - La nota del pedido queda como `[Panel · nombre] ...` para saber quién lo tomó. Tras crearlo se avisa a n8n igual que en la tienda (`lib/notificaciones/notificarPedido.ts`).
 
+## Cartera (`/cartera`, solo admin)
+
+- Deuda = pedidos `entregado` con `forma_pago = credito`. Los abonos (`abonos_cartera`, `prisma/sql/20261226_cartera_abonos.sql`) son del CLIENTE, no de un pedido, y se aplican siempre a la factura más antigua (`calcularCartera` en `lib/cartera.ts`, con tests). Tramos de antigüedad: 0-30, 31-60, 61-90, 90+ días desde la entrega (`fecha_pedido`).
+- `/cartera` lista los clientes con saldo y totales por tramo; `/cartera/[clienteId]` muestra facturas pendientes, abonos (eliminables) y el formulario de abono. Consultas en `lib/cartera-servidor.ts`; `POST /api/cartera/abonos` y `DELETE /api/cartera/abonos/:id` (`requireAdmin`; el abono no puede tener fecha futura).
+- Un abono mayor que la deuda queda como saldo a favor. No hay plazo de crédito por cliente: la antigüedad se cuenta desde la entrega.
+
 ## Ubicación en Google Maps (clientes y sedes)
 
 - `components/UbicacionMapa.tsx` reemplaza los campos manuales de latitud/longitud: dirección + buscador de lugares + mapa con pin arrastrable. Lo usan `ModalCliente` y `ModalSede`; `clientes` y `sedes` guardan `latitud`/`longitud` (la pantalla solo muestra "Ver en Google Maps").

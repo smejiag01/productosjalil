@@ -10,6 +10,7 @@ import { MarcaPJ } from "@/components/ui/Logo";
 import {
   ChartColumn,
   Gauge,
+  Wallet,
   IdCard,
   House,
   LayoutGrid,
@@ -50,6 +51,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
       { nombre: "Pedidos", href: "/pedidos", Icono: ShoppingBag },
       { nombre: "Rutas", href: "/rutas", Icono: Route },
       { nombre: "Repartidores", href: "/repartidores", Icono: Truck },
+      { nombre: "Cartera", href: "/cartera", Icono: Wallet },
       { nombre: "Analíticas", href: "/analiticas", Icono: ChartColumn },
     ],
   },
