@@ -86,6 +86,14 @@ describe("PATCH estado con entrega parcial", () => {
     expect(llamadas.some((l) => l.tabla === "pedidos" && l.op === "update")).toBe(false);
   });
 
+  it("reintento sin señal: si el pedido ya está en ese estado responde éxito sin tocar nada", async () => {
+    pedidoActual = { ...pedidoBase, estado: "entregado" };
+    const r = await llamar({ estado: "entregado", forma_pago: "contado" });
+    expect(r.status).toBe(200);
+    expect(r.json.data.ya_registrado).toBe(true);
+    expect(llamadas).toEqual([]);
+  });
+
   it("al deshacer una entrega parcial el pedido vuelve a como se pidió", async () => {
     pedidoActual = {
       ...pedidoBase,

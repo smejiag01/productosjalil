@@ -84,6 +84,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       }
     }
 
+    // Reintento sin señal: si la respuesta se perdió y la entrega ya quedó registrada, no es un error.
+    if (session.user.rol === "repartidor" && pedido.estado === nuevoEstado) {
+      return NextResponse.json({ success: true, data: { id: pedido.id, estado: pedido.estado, ya_registrado: true } });
+    }
+
     const esAvance = esTransicionValida(pedido.estado as EstadoPedido, nuevoEstado);
     const esRetroceso = esRetrocesoValido(pedido.estado as EstadoPedido, nuevoEstado);
 

@@ -121,6 +121,7 @@ export default async function RepartidorPage(props: {
             entregas={entregas}
             modo={modo}
             hoy={hoy}
+            usuarioId={session.user.id}
             truncado={modo === "todos" && entregas.length >= LIMITE_TODOS}
           />
         </>

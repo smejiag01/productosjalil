@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
@@ -32,6 +32,8 @@ import ModalDevolucion from "./ModalDevolucion";
 import ModalEntrega from "./ModalEntrega";
 import { etiquetaPago, type FormaPago } from "@/lib/pagos";
 import { comprimirFoto } from "@/lib/imagen-cliente";
+import { agregarOperacion, aplicarCola, type OperacionEntrega } from "@/lib/repartidor-cola";
+import { borrarFoto, enviarEstado, guardarCola, guardarFoto, leerCola, sincronizarCola } from "@/lib/repartidor-sync";
 
 interface Entrega {
   id: string;
@@ -52,6 +54,8 @@ interface Entrega {
     longitud: number | null;
   };
   items: { id: string; nombre: string; cantidad: number; precio: number; devuelta: number }[];
+  /** Ya se hizo en el celular pero aún no llega al servidor (sin señal) */
+  pendienteEnvio?: boolean;
 }
 
 const FILTROS: { key: string; label: string }[] = [
@@ -104,14 +108,16 @@ function BarraProgreso({ resueltas, total, porcentaje }: { resueltas: number; to
 }
 
 export default function ListaEntregas({
-  entregas,
+  entregas: entregasServidor,
   modo,
   hoy,
+  usuarioId,
   truncado,
 }: {
   entregas: Entrega[];
   modo: "dia" | "todos";
   hoy: string;
+  usuarioId: string;
   /** true si en "Todos los días" se alcanzó el tope y hay entregas más antiguas sin mostrar */
   truncado: boolean;
 }) {
@@ -121,6 +127,67 @@ export default function ListaEntregas({
   const [error, setError] = useState("");
   const [devolucionPedidoId, setDevolucionPedidoId] = useState<string | null>(null);
   const [entregaPorConfirmar, setEntregaPorConfirmar] = useState<Entrega | null>(null);
+
+  // ── Sin señal: lo que se marca se guarda en el celular y se envía solo al volver la conexión ──
+  const [cola, setCola] = useState<OperacionEntrega[]>([]);
+  const [sincronizando, setSincronizando] = useState(false);
+  const [sinSenal, setSinSenal] = useState(false);
+  const enCurso = useRef(false);
+
+  const sincronizar = useCallback(async () => {
+    if (enCurso.current || leerCola(usuarioId).length === 0) return;
+    enCurso.current = true;
+    setSincronizando(true);
+    try {
+      const informe = await sincronizarCola(usuarioId);
+      setCola(informe.cola);
+      if (informe.rechazadas.length > 0) {
+        setError(informe.rechazadas.map((r) => r.error).join(" · "));
+      }
+      if (informe.enviadas > 0 || informe.rechazadas.length > 0) router.refresh();
+    } finally {
+      enCurso.current = false;
+      setSincronizando(false);
+    }
+  }, [usuarioId, router]);
+
+  useEffect(() => {
+    setCola(leerCola(usuarioId));
+    setSinSenal(!navigator.onLine);
+    sincronizar();
+    const alVolver = () => {
+      setSinSenal(false);
+      sincronizar();
+    };
+    const alPerder = () => setSinSenal(true);
+    window.addEventListener("online", alVolver);
+    window.addEventListener("offline", alPerder);
+    const reintento = window.setInterval(sincronizar, 30_000);
+    return () => {
+      window.removeEventListener("online", alVolver);
+      window.removeEventListener("offline", alPerder);
+      window.clearInterval(reintento);
+    };
+  }, [usuarioId, sincronizar]);
+
+  const entregas = useMemo(() => aplicarCola(entregasServidor, cola), [entregasServidor, cola]);
+  const pendientesEnvio = cola.length;
+
+  /** Guarda una operación en el celular para enviarla cuando haya señal. */
+  async function dejarEnCola(op: OperacionEntrega, foto: File | null): Promise<boolean> {
+    let guardada = op;
+    if (foto) {
+      const ok = await guardarFoto(op.op_id, await comprimirFoto(foto));
+      guardada = { ...op, tiene_foto: ok };
+    }
+    const nueva = agregarOperacion(leerCola(usuarioId), guardada);
+    if (!guardarCola(usuarioId, nueva)) {
+      borrarFoto(op.op_id);
+      return false;
+    }
+    setCola(nueva);
+    return true;
+  }
 
   const contadores: Record<string, number> = {
     todos: entregas.length,
@@ -169,15 +236,25 @@ export default function ListaEntregas({
   async function marcarEntregado(id: string, formaPago: FormaPago, devoluciones: { item_id: string; cantidad: number }[], foto: File | null) {
     setCargando(id);
     setError("");
+    const op: OperacionEntrega = {
+      op_id: crypto.randomUUID(),
+      pedido_id: id,
+      estado: "entregado",
+      forma_pago: formaPago,
+      ...(devoluciones.length ? { devoluciones } : {}),
+      creada_at: new Date().toISOString(),
+      tiene_foto: false,
+      estado_enviado: false,
+    };
     try {
-      const res = await fetch(`/api/pedidos/${id}/estado`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado: "entregado", forma_pago: formaPago, ...(devoluciones.length ? { devoluciones } : {}) }),
-      });
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.error || "Error al actualizar el pedido");
+      const r = await enviarEstado(op);
+      if (r.veredicto === "descartar") {
+        setError(r.error || "Error al actualizar el pedido");
+        return;
+      }
+      if (r.veredicto === "reintentar") {
+        // Sin señal o servidor caído: se guarda en el celular y se envía solo
+        if (!(await dejarEnCola(op, foto))) setError("No se pudo guardar la entrega en el celular. Revisa el espacio e intenta de nuevo.");
         return;
       }
       // La entrega ya quedó registrada; la foto va aparte para que un fallo de subida no la afecte
@@ -193,8 +270,6 @@ export default function ListaEntregas({
         }
       }
       router.refresh();
-    } catch {
-      setError("Error de conexión. Intenta de nuevo.");
     } finally {
       setCargando(null);
       setEntregaPorConfirmar(null);
@@ -204,21 +279,27 @@ export default function ListaEntregas({
   async function confirmarDevolucion(id: string, motivo: string) {
     setCargando(id);
     setError("");
+    const op: OperacionEntrega = {
+      op_id: crypto.randomUUID(),
+      pedido_id: id,
+      estado: "devuelto",
+      motivo,
+      creada_at: new Date().toISOString(),
+      tiene_foto: false,
+      estado_enviado: false,
+    };
     try {
-      const res = await fetch(`/api/pedidos/${id}/estado`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado: "devuelto", motivo }),
-      });
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.error || "Error al registrar la devolución");
+      const r = await enviarEstado(op);
+      if (r.veredicto === "descartar") {
+        setError(r.error || "Error al registrar la devolución");
+        return;
+      }
+      if (r.veredicto === "reintentar" && !(await dejarEnCola(op, null))) {
+        setError("No se pudo guardar la devolución en el celular. Revisa el espacio e intenta de nuevo.");
         return;
       }
       setDevolucionPedidoId(null);
-      router.refresh();
-    } catch {
-      setError("Error de conexión. Intenta de nuevo.");
+      if (r.veredicto === "ok") router.refresh();
     } finally {
       setCargando(null);
     }
@@ -273,6 +354,7 @@ export default function ListaEntregas({
               </h3>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <StatusBadge estado={e.estado} variant="solid" size="lg" />
+                {e.pendienteEnvio && <span className="text-xs font-semibold text-warn-soft-text">Por enviar</span>}
                 {e.cliente.sedeNombre && (
                   <span className="rounded-full bg-ink-100 px-2.5 py-1 text-sm font-medium text-ink-800">
                     {e.cliente.sedeNombre}
@@ -435,6 +517,14 @@ export default function ListaEntregas({
             </Chip>
           ))}
         </div>
+      )}
+
+      {(sinSenal || pendientesEnvio > 0) && (
+        <Alert tone="warning" className="mb-4" title={sinSenal ? "Sin señal" : "Entregas por enviar"}>
+          {pendientesEnvio > 0
+            ? `${pendientesEnvio} ${pendientesEnvio === 1 ? "entrega guardada" : "entregas guardadas"} en tu celular. ${sincronizando ? "Enviando…" : "Se enviarán solas cuando vuelva la señal."}`
+            : "Puedes seguir marcando entregas: se guardan en el celular y se envían solas cuando vuelva la señal."}
+        </Alert>
       )}
 
       {error && (
