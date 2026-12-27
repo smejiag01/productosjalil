@@ -3,6 +3,7 @@ import { z } from "zod";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
 import { ROLES as ROLES_VALIDOS } from "@/lib/permisos";
 import { documentoValido, normalizarDocumento } from "@/lib/documento";
 
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest) {
       select: { id: true, nombre: true, correo: true, documento: true, rol: true, activo: true, created_at: true },
     });
 
+    await registrarCambio({ usuario: auth.session.user, entidad: "usuario", entidadId: usuario.id, titulo: usuario.nombre, accion: "crear", detalle: { campos: [{ etiqueta: "Rol", antes: null, despues: usuario.rol }] } });
     return NextResponse.json({ success: true, data: usuario }, { status: 201 });
   } catch (error) {
     if (

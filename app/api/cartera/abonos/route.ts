@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth-guard";
 import { hoyStr } from "@/lib/analiticas/periodos";
 import { toDbDate } from "@/lib/analiticas/periodos";
 import { esquemaAbono } from "@/lib/cartera";
+import { registrarCambio } from "@/lib/historial-servidor";
 
 /** Registra un abono de un cliente a su cartera. Solo administrador. */
 export async function POST(request: NextRequest) {
@@ -20,12 +21,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const cliente = await prisma.clientes.findUnique({ where: { id: cliente_id }, select: { id: true } });
+    const cliente = await prisma.clientes.findUnique({ where: { id: cliente_id }, select: { id: true, nombre: true } });
     if (!cliente) return NextResponse.json({ success: false, error: "Cliente no encontrado" }, { status: 404 });
 
     const abono = await prisma.abonos_cartera.create({
       data: { cliente_id, valor, fecha: toDbDate(fecha), medio, nota: nota?.trim() || null, creado_por: auth.session.user.id ?? null },
     });
+    await registrarCambio({ usuario: auth.session.user, entidad: "abono", entidadId: cliente.id, titulo: cliente.nombre, accion: "crear", detalle: { campos: [{ etiqueta: "Abono", antes: null, despues: String(valor) }], medio, fecha } });
     return NextResponse.json({ success: true, data: { id: abono.id } }, { status: 201 });
   } catch (error) {
     console.error("Error al registrar el abono:", error);

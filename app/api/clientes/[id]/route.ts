@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { esquemaCliente } from "@/lib/validaciones";
 import { requireAdmin, requireOperacion } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
+import { diferencias, resumenDiferencias } from "@/lib/historial";
 
 export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -109,6 +111,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       include: { ruta: true },
     });
 
+    const difs = diferencias(clienteExistente, datos, { nombre: "Nombre", razon_social: "Razón social", nit: "NIT", telefono: "Teléfono", direccion: "Dirección", codigo_mekano: "Código Mekano", ruta_id: "Ruta", activo: "Activo", notas: "Notas" });
+    if (difs.length) {
+      await registrarCambio({ usuario: auth.session.user, entidad: "cliente", entidadId: params.id, titulo: cliente.nombre, accion: "editar", detalle: { campos: difs, resumen: resumenDiferencias(difs) } });
+    }
+
     return NextResponse.json({ success: true, data: cliente });
   } catch (error) {
     console.error("Error al actualizar cliente:", error);
@@ -143,6 +150,7 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ id
         where: { id: params.id },
         data: { activo: false },
       });
+      await registrarCambio({ usuario: auth.session.user, entidad: "cliente", entidadId: params.id, titulo: cliente.nombre, accion: "archivar" });
       return NextResponse.json({ success: true, data: clienteDesactivado });
     }
 
@@ -163,6 +171,7 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ id
     }
 
     await prisma.clientes.delete({ where: { id: params.id } });
+    await registrarCambio({ usuario: auth.session.user, entidad: "cliente", entidadId: params.id, titulo: cliente.nombre, accion: "eliminar", detalle: { respaldo: { nombre: cliente.nombre, telefono: cliente.telefono, nit: cliente.nit, direccion: cliente.direccion, ruta_id: cliente.ruta_id, codigo_mekano: cliente.codigo_mekano } } });
 
     return NextResponse.json({ success: true, data: null });
   } catch (error) {

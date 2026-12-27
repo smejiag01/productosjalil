@@ -3,6 +3,8 @@ import { z } from "zod";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
+import { diferencias, resumenDiferencias } from "@/lib/historial";
 import { ROLES as ROLES_VALIDOS } from "@/lib/permisos";
 import { documentoValido, normalizarDocumento } from "@/lib/documento";
 
@@ -103,6 +105,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       select: { id: true, nombre: true, correo: true, documento: true, rol: true, activo: true, created_at: true },
     });
 
+    const difs = diferencias(existente, data, { nombre: "Nombre", correo: "Correo", documento: "Documento", rol: "Rol", activo: "Activo" });
+    if (password) difs.push({ campo: "password", etiqueta: "Contraseña", antes: null, despues: "cambiada" });
+    if (difs.length) {
+      await registrarCambio({ usuario: auth.session.user, entidad: "usuario", entidadId: params.id, titulo: usuario.nombre, accion: "editar", detalle: { campos: difs, resumen: resumenDiferencias(difs) } });
+    }
     return NextResponse.json({ success: true, data: usuario });
   } catch (error) {
     if (

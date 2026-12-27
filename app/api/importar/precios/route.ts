@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
 import { planificarImportacion } from "@/lib/importar-precios";
+import { registrarCambio } from "@/lib/historial-servidor";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_FILAS = 3000;
@@ -63,6 +64,17 @@ export async function POST(request: NextRequest) {
           })
         ),
     ]);
+    await registrarCambio({
+      usuario: auth.session.user,
+      entidad: "importacion",
+      titulo: `Precios por cliente desde ${archivo.name}`.slice(0, 250),
+      accion: "importar",
+      detalle: {
+        resumen: `${nuevos.length} nuevos y ${cambiados.length} actualizados`,
+        cambios: plan.cambios.slice(0, 500).map((c) => ({ cliente: c.cliente, producto: c.producto, antes: c.anterior, despues: c.nuevo })),
+        omitidos: Math.max(0, plan.cambios.length - 500),
+      },
+    });
     return NextResponse.json({ success: true, data: { nuevos: nuevos.length, actualizados: cambiados.length } });
   } catch (error) {
     console.error("Error al importar precios:", error);

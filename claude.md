@@ -160,6 +160,12 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - Sube un Excel con precios por cliente y muestra una vista previa (nuevos, cambios, iguales y avisos) antes de guardar. Formato: primera fila = encabezados; primera columna = cliente (nombre, NIT, teléfono o código Mekano); las demás columnas = nombre exacto de un producto; celda vacía = no tocar. La plantilla (`GET /api/importar/precios/plantilla`) trae los precios actuales de todos los clientes activos.
 - `POST /api/importar/precios` (`requireAdmin`, multipart `archivo` + `modo`): `vista-previa` solo calcula; `aplicar` vuelve a leer el archivo y recalcula contra la BD antes de guardar. Reglas puras en `lib/importar-precios.ts` (con tests): precios al estilo colombiano (`$33.390`), clientes repetidos o no encontrados se omiten y se avisan. No redondea (la regla de 33.390 → 33.400 se aplicó a mano en un caso puntual).
 
+## Historial de cambios (`/historial`, solo admin)
+
+- Tabla `historial_cambios` (`prisma/sql/20261227_historial_cambios.sql`): quién, qué, cuándo y los valores antes/después. `registrarCambio` (`lib/historial-servidor.ts`) es best-effort: si falla no rompe la operación. Reglas puras (`diferencias`, `resumenDiferencias`) en `lib/historial.ts`, con tests.
+- Se registra: precios de cliente (crear/editar/eliminar), importación de precios, productos (editar/archivar), clientes (editar/archivar/eliminar con respaldo), pedidos (crear, cambio de estado, cambio de productos), abonos de cartera, usuarios (nunca la contraseña, solo que cambió) y rutas. Para registrar otra operación nueva, llamar `registrarCambio` tras guardar.
+- No hay papelera aparte: productos, clientes y rutas ya se archivan (`activo=false`) y se reactivan desde su pantalla. Lo eliminado de verdad (cliente sin pedidos, abono) deja un `respaldo` en el detalle del historial.
+
 ## Ubicación en Google Maps (clientes y sedes)
 
 - `components/UbicacionMapa.tsx` reemplaza los campos manuales de latitud/longitud: dirección + buscador de lugares + mapa con pin arrastrable. Lo usan `ModalCliente` y `ModalSede`; `clientes` y `sedes` guardan `latitud`/`longitud` (la pantalla solo muestra "Ver en Google Maps").

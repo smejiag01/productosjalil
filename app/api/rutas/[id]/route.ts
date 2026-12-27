@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireOperacion } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
+import { diferencias, resumenDiferencias } from "@/lib/historial";
 
 const esquemaRutaParcial = z.object({
   nombre: z.string().min(2).max(100).optional(),
@@ -71,6 +73,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       data: resultado.data,
     });
 
+    const difs = diferencias(existente, resultado.data, { nombre: "Nombre", activa: "Activa", frecuencia: "Frecuencia", repartidor_id: "Repartidor", dias_semana: "Días" });
+    if (difs.length) {
+      await registrarCambio({ usuario: auth.session.user, entidad: "ruta", entidadId: params.id, titulo: ruta.nombre, accion: "editar", detalle: { campos: difs, resumen: resumenDiferencias(difs) } });
+    }
+
     return NextResponse.json({ success: true, data: ruta });
   } catch (error) {
     console.error("Error al actualizar ruta:", error);
@@ -93,6 +100,8 @@ export async function DELETE(_request: NextRequest, props: { params: Promise<{ i
       where: { id: params.id },
       data: { activa: false },
     });
+
+    await registrarCambio({ usuario: auth.session.user, entidad: "ruta", entidadId: params.id, titulo: ruta.nombre, accion: "archivar" });
 
     return NextResponse.json({ success: true, data: ruta });
   } catch (error) {

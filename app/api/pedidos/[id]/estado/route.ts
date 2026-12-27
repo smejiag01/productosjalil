@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { esOperacion } from "@/lib/permisos";
 import { FORMAS_PAGO } from "@/lib/pagos";
 import { esTransicionValida, esRetrocesoValido, type EstadoPedido } from "@/lib/pedidos";
+import { registrarCambio } from "@/lib/historial-servidor";
 import { notificarDespachoWhatsApp } from "@/lib/notificaciones/notificarDespacho";
 
 const ESTADOS_VALIDOS = [
@@ -116,6 +117,15 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     const pedidoActualizado = await prisma.pedidos.update({
       where: { id: params.id },
       data,
+    });
+
+    await registrarCambio({
+      usuario: session.user,
+      entidad: "pedido",
+      entidadId: params.id,
+      titulo: `Pedido ${params.id.slice(0, 8).toUpperCase()} · ${pedido.cliente.nombre}`,
+      accion: "estado",
+      detalle: { campos: [{ etiqueta: "Estado", antes: pedido.estado, despues: nuevoEstado }], ...(forma_pago ? { forma_pago } : {}), ...(motivo ? { motivo } : {}) },
     });
 
     // Al entregarse de verdad (no al deshacer hacia "entregado", eso no

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { esquemaPrecioCliente } from "@/lib/validaciones";
 import { requireAdmin } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
 
 export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
+    const previo = await prisma.precios_cliente.findUnique({
+      where: { cliente_id_producto_id: { cliente_id: params.id, producto_id } },
+    });
     const precioCliente = await prisma.precios_cliente.upsert({
       where: {
         cliente_id_producto_id: {
@@ -49,6 +53,15 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         precio,
       },
       include: { producto: true },
+    });
+
+    await registrarCambio({
+      usuario: auth.session.user,
+      entidad: "precio",
+      entidadId: params.id,
+      titulo: `${cliente.nombre} · ${precioCliente.producto.nombre}`,
+      accion: previo ? "editar" : "crear",
+      detalle: { campos: [{ etiqueta: "Precio", antes: previo ? String(Number(previo.precio)) : null, despues: String(Number(precioCliente.precio)) }] },
     });
 
     return NextResponse.json({ success: true, data: precioCliente });
@@ -77,13 +90,22 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ id
       );
     }
 
-    await prisma.precios_cliente.delete({
+    const borrado = await prisma.precios_cliente.delete({
       where: {
         cliente_id_producto_id: {
           cliente_id: params.id,
           producto_id,
         },
       },
+      include: { cliente: true, producto: true },
+    });
+    await registrarCambio({
+      usuario: auth.session.user,
+      entidad: "precio",
+      entidadId: params.id,
+      titulo: `${borrado.cliente.nombre} · ${borrado.producto.nombre}`,
+      accion: "eliminar",
+      detalle: { campos: [{ etiqueta: "Precio", antes: String(Number(borrado.precio)), despues: null }] },
     });
 
     return NextResponse.json({ success: true });

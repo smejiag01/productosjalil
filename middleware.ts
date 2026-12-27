@@ -48,6 +48,7 @@ export const config = {
     "/gerencia/:path*",
     "/cartera/:path*",
     "/importar/:path*",
+    "/historial/:path*",
     "/pedidos/:path*",
     "/analiticas/:path*",
     "/productos/:path*",

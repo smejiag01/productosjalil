@@ -4,6 +4,7 @@ import { requireOperacion } from "@/lib/auth-guard";
 import { hoyStr } from "@/lib/analiticas/periodos";
 import { esquemaPedidoPanel, notaDePanel, validarFechaPanel } from "@/lib/pedido-panel";
 import { ErrorPedido, crearPedidoConPrecios, resolverSedeEntrega } from "@/lib/pedido-servidor";
+import { registrarCambio } from "@/lib/historial-servidor";
 import { notificarPedidoN8n } from "@/lib/notificaciones/notificarPedido";
 
 /**
@@ -45,6 +46,8 @@ export async function POST(request: NextRequest) {
       items,
       notas: notaDePanel(auth.session.user.name ?? "", notas),
     });
+
+    await registrarCambio({ usuario: auth.session.user, entidad: "pedido", entidadId: pedido.id, titulo: `Pedido ${pedido.id.slice(0, 8).toUpperCase()} · ${cliente.nombre}`, accion: "crear", detalle: { campos: [{ etiqueta: "Total", antes: null, despues: String(total) }] } });
 
     // El pedido ya está guardado: el aviso de WhatsApp es best-effort
     await notificarPedidoN8n(pedido.id, cliente.telefono);

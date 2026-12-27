@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
 import { esPedidoModificable, type EstadoPedido } from "@/lib/pedidos";
 
 const esquemaItem = z.object({
@@ -122,6 +123,15 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         data: { total },
         include: { items: { include: { producto: true } } },
       });
+    });
+
+    await registrarCambio({
+      usuario: auth.session.user,
+      entidad: "pedido",
+      entidadId: params.id,
+      titulo: `Pedido ${params.id.slice(0, 8).toUpperCase()}`,
+      accion: "editar",
+      detalle: { campos: [{ etiqueta: "Total", antes: String(Number(pedido.total)), despues: String(total) }, { etiqueta: "Productos", antes: null, despues: `${filas.length} líneas` }] },
     });
 
     return NextResponse.json({ success: true, data: pedidoActualizado });

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { esquemaProducto } from "@/lib/validaciones-producto";
 import { requireAdmin } from "@/lib/auth-guard";
+import { registrarCambio } from "@/lib/historial-servidor";
+import { diferencias, resumenDiferencias } from "@/lib/historial";
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -44,6 +46,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       data: { nombre: producto.nombre, unidad: producto.unidad },
     });
 
+    const difs = diferencias(existente, resultado.data, { nombre: "Nombre", descripcion: "Descripción", unidad: "Unidad", precio_base: "Precio base", activo: "Activo" });
+    if (difs.length) {
+      await registrarCambio({ usuario: auth.session.user, entidad: "producto", entidadId: params.id, titulo: producto.nombre, accion: "editar", detalle: { campos: difs, resumen: resumenDiferencias(difs) } });
+    }
+
     return NextResponse.json({ success: true, data: producto });
   } catch (error) {
     console.error("Error al actualizar producto:", error);
@@ -74,6 +81,8 @@ export async function DELETE(_request: NextRequest, props: { params: Promise<{ i
       where: { id: params.id },
       data: { activo: false },
     });
+
+    await registrarCambio({ usuario: auth.session.user, entidad: "producto", entidadId: params.id, titulo: producto.nombre, accion: "archivar" });
 
     return NextResponse.json({ success: true, data: producto });
   } catch (error) {
