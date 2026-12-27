@@ -5,6 +5,7 @@ describe("permisos del coordinador", () => {
   it.each([
     "/chats",
     "/pedidos",
+    "/preparacion",
     "/pedidos/abc",
     "/rutas/abc",
     "/repartidores",

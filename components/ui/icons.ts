@@ -31,6 +31,7 @@ export {
   Gauge,
   Wallet,
   FileUp,
+  ClipboardList,
   Camera,
   Gift,
   House,

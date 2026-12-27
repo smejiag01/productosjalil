@@ -166,6 +166,11 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 - Se registra: precios de cliente (crear/editar/eliminar), importación de precios, productos (editar/archivar), clientes (editar/archivar/eliminar con respaldo), pedidos (crear, cambio de estado, cambio de productos), abonos de cartera, usuarios (nunca la contraseña, solo que cambió) y rutas. Para registrar otra operación nueva, llamar `registrarCambio` tras guardar.
 - No hay papelera aparte: productos, clientes y rutas ya se archivan (`activo=false`) y se reactivan desde su pantalla. Lo eliminado de verdad (cliente sin pedidos, abono) deja un `respaldo` en el detalle del historial.
 
+## Preparación del día (`/preparacion`, admin y coordinador)
+
+- Qué alistar por producto y por ruta para una fecha de entrega (por defecto mañana), con las existencias de producto terminado y cuánto falta. No cuenta cancelados ni devueltos; los ya entregados suman al total pero no se comparan con el inventario (ya salió). Reglas puras en `lib/preparacion.ts` (con tests); consulta en `lib/preparacion-servidor.ts`; Excel en `GET /api/preparacion/exportar?fecha=`; imprimir con el botón de la pantalla.
+- Pendiente (necesita decisión del negocio): hora límite para recibir pedidos de cada día.
+
 ## Ubicación en Google Maps (clientes y sedes)
 
 - `components/UbicacionMapa.tsx` reemplaza los campos manuales de latitud/longitud: dirección + buscador de lugares + mapa con pin arrastrable. Lo usan `ModalCliente` y `ModalSede`; `clientes` y `sedes` guardan `latitud`/`longitud` (la pantalla solo muestra "Ver en Google Maps").

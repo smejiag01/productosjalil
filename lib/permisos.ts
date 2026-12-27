@@ -26,6 +26,7 @@ export function esOperacion(rol: string | undefined): boolean {
 const PAGINAS_COORDINADOR: RegExp[] = [
   /^\/chats(\/[^/]+)?$/,
   /^\/pedidos(\/[^/]+)?$/,
+  /^\/preparacion$/,
   /^\/rutas(\/[^/]+)?$/,
   /^\/repartidores$/,
   /^\/clientes(\/[^/]+)?$/,
