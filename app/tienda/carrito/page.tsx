@@ -1,3 +1,4 @@
+import { HORA_LIMITE_DEFECTO } from "@/lib/hora-limite";
 import { redirect } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -85,6 +86,8 @@ export default async function CarritoPage() {
       .filter((l): l is LineaHidratada => l !== null);
   }
 
+  const config = await prisma.configuracion.findFirst({ select: { hora_limite_pedidos: true } });
+
   // Cliente sin ruta: no se puede calcular entrega.
   const sinRuta = !cliente.ruta_id || !cliente.ruta;
 
@@ -144,6 +147,7 @@ export default async function CarritoPage() {
       direccionCliente={cliente.direccion}
       rutaNombre={rutaNombre}
       diasRutaLabel={diasRutaLabel}
+      horaLimite={config?.hora_limite_pedidos ?? HORA_LIMITE_DEFECTO}
     />
   );
 }

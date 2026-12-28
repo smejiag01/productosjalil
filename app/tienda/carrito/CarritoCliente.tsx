@@ -19,6 +19,7 @@ import {
   Trash2,
 } from "@/components/ui/icons";
 import { formatearPrecio } from "@/lib/formato";
+import { esFueraDeHora, horaLegible } from "@/lib/hora-limite";
 import { partirEtiquetaFecha } from "@/lib/tienda-ui";
 import { useCarrito } from "../CartContext";
 
@@ -46,6 +47,8 @@ interface ResumenExito {
   numero: string;
   fecha_entrega: string;
   total: number;
+  fuera_de_hora?: boolean;
+  hora_limite?: string;
   items: { producto_nombre: string; cantidad: number; subtotal: number }[];
   entrega: { tipo: "sede" | "direccion"; nombre: string | null; direccion: string | null };
 }
@@ -57,6 +60,7 @@ interface Props {
   direccionCliente: string | null;
   rutaNombre: string;
   diasRutaLabel: string;
+  horaLimite: string;
 }
 
 /** Opción de un grupo de radios, dibujada como tarjeta (accesible con teclado y lector de pantalla). */
@@ -122,6 +126,7 @@ export default function CarritoCliente({
   direccionCliente,
   rutaNombre,
   diasRutaLabel,
+  horaLimite,
 }: Props) {
   const { items, incrementar, decrementar, quitar, limpiar } = useCarrito();
 
@@ -136,6 +141,7 @@ export default function CarritoCliente({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<ResumenExito | null>(null);
+  const fueraDeHora = !!fechaSel && esFueraDeHora(fechaSel, horaLimite);
 
   const lineas = useMemo(
     () =>
@@ -213,6 +219,11 @@ export default function CarritoCliente({
               </svg>
             </div>
             <h1 className="font-display text-3xl font-semibold text-ink-900">¡Pedido confirmado!</h1>
+            {exito.fuera_de_hora && (
+              <Alert tone="warning" className="mt-3 text-left" title="Pedido fuera del horario de corte">
+                Lo recibimos después de las {exito.hora_limite}. Haremos todo lo posible por despacharlo en la ruta de {etiquetaFechaExito}; si no alcanza, nos comunicaremos contigo.
+              </Alert>
+            )}
             <p className="mt-1 text-ink-700">
               Pedido{" "}
               <span className="font-display font-semibold tabular-nums text-ink-900">#{exito.numero}</span>
@@ -406,6 +417,12 @@ export default function CarritoCliente({
             )}
           </fieldset>
         </Card>
+
+        {fueraDeHora && (
+          <Alert tone="warning" title="Estás pidiendo fuera del horario de corte">
+            Los pedidos para esta entrega se reciben hasta las {horaLegible(horaLimite)}. Puedes hacer tu pedido igual: haremos todo lo posible por despacharlo en la ruta.
+          </Alert>
+        )}
 
         {/* Resumen final */}
         <Card>

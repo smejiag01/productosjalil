@@ -169,7 +169,7 @@ Los clientes hacen su pedido en la web (reemplaza el flujo de pedidos por WhatsA
 ## Preparación del día (`/preparacion`, admin y coordinador)
 
 - Qué alistar por producto y por ruta para una fecha de entrega (por defecto mañana), con las existencias de producto terminado y cuánto falta. No cuenta cancelados ni devueltos; los ya entregados suman al total pero no se comparan con el inventario (ya salió). Reglas puras en `lib/preparacion.ts` (con tests); consulta en `lib/preparacion-servidor.ts`; Excel en `GET /api/preparacion/exportar?fecha=`; imprimir con el botón de la pantalla.
-- Pendiente (necesita decisión del negocio): hora límite para recibir pedidos de cada día.
+- **Hora límite de pedidos**: `configuracion.hora_limite_pedidos` (HH:MM, hora de Colombia, por defecto 17:00; editable en Configuración → Negocio, `prisma/sql/20261228_hora_limite_pedidos.sql`). No bloquea: un pedido de la tienda para la entrega de mañana que llega pasada la hora se acepta, queda con `pedidos.fuera_de_hora = true` (etiqueta "Fuera de hora" en la lista y el detalle) y el cliente ve un aviso antes de confirmar y en la confirmación ("haremos todo lo posible por despacharlo en la ruta"). El servidor recalcula la marca. Los pedidos tomados desde el panel no se marcan (admin y coordinador pueden tomar pedidos tardíos). Reglas en `lib/hora-limite.ts` (con tests).
 
 ## Ubicación en Google Maps (clientes y sedes)
 

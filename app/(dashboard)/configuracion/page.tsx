@@ -19,6 +19,7 @@ export default async function ConfiguracionPage() {
         direccion: config.direccion,
         telefono: config.telefono,
         whatsapp_atencion: config.whatsapp_atencion,
+        hora_limite_pedidos: config.hora_limite_pedidos,
         hora_recordatorio: config.hora_recordatorio
           ? new Date(config.hora_recordatorio).toISOString().slice(11, 16)
           : "07:00",

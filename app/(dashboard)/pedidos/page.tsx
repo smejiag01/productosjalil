@@ -118,6 +118,7 @@ export default async function PedidosPage(
   const pedidosSerializados = pedidos.map((p) => ({
     id: p.id,
     clienteNombre: p.cliente.nombre,
+    fueraDeHora: p.fuera_de_hora,
     clienteCodigo: p.cliente.codigo_mekano,
     rutaId: p.ruta_id,
     rutaNombre: p.ruta?.nombre ?? "Sin ruta",

@@ -127,6 +127,7 @@ export default async function DetallePedidoPage(
             <div className="flex justify-between text-sm"><span className="text-ink-600">Creado</span><span className="text-ink-900 font-medium">{formatearFechaHora(pedido.created_at)}</span></div>
             <div className="flex justify-between text-sm"><span className="text-ink-600">Ruta</span><span className="text-ink-900 font-medium">{pedido.ruta?.nombre ?? "Sin ruta"}</span></div>
             <div className="flex justify-between text-sm items-center"><span className="text-ink-600">Estado</span><BadgeEstado estado={estado} /></div>
+            {pedido.fuera_de_hora && <div className="flex justify-between text-sm"><span className="text-ink-600">Horario</span><span className="font-medium text-warn-soft-text">Pedido fuera de hora</span></div>}
             {etiquetaPago(pedido.forma_pago) && <div className="flex justify-between text-sm"><span className="text-ink-600">Forma de pago</span><span className="text-ink-900 font-medium">{etiquetaPago(pedido.forma_pago)}</span></div>}
             {pedido.foto_entrega_url && (
               <div>

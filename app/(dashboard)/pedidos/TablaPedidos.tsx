@@ -9,6 +9,7 @@ import { AlertCircle, CornerUpLeft, Tag } from "@/components/ui/icons";
 interface PedidoFila {
   id: string;
   clienteNombre: string;
+  fueraDeHora?: boolean;
   clienteCodigo: string | null;
   rutaNombre: string;
   numProductos: number;
@@ -193,7 +194,7 @@ export default function TablaPedidos({
                     {p.clienteNombre.split(" ").map((w) => w[0]).join("").substring(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink-900 truncate">{p.clienteNombre}</p>
+                    <p className="text-sm font-semibold text-ink-900 truncate">{p.clienteNombre}{p.fueraDeHora && <span className="ml-1.5 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-soft-text">Fuera de hora</span>}</p>
                     <p className="text-xs text-ink-500">
                       {p.rutaNombre} · {p.numProductos} productos
                     </p>
@@ -253,7 +254,7 @@ export default function TablaPedidos({
                         {p.clienteNombre.split(" ").map((w) => w[0]).join("").substring(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-ink-900">{p.clienteNombre}</p>
+                        <p className="text-sm font-medium text-ink-900">{p.clienteNombre}{p.fueraDeHora && <span className="ml-1.5 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-soft-text">Fuera de hora</span>}</p>
                         {p.clienteCodigo && <p className="text-xs text-ink-500">{p.clienteCodigo}</p>}
                       </div>
                     </div>

@@ -36,6 +36,8 @@ export interface DatosPedido {
   fechaEntrega: string;
   items: { producto_id: string; cantidad: number }[];
   notas?: string | null;
+  /** El pedido entró después de la hora límite (solo la tienda lo marca) */
+  fueraDeHora?: boolean;
 }
 
 /**
@@ -78,6 +80,7 @@ export async function crearPedidoConPrecios(datos: DatosPedido) {
         total,
         fecha_pedido: toDbDate(datos.fechaEntrega),
         ...(datos.notas ? { notas: datos.notas } : {}),
+        ...(datos.fueraDeHora ? { fuera_de_hora: true } : {}),
       },
     });
     await tx.pedido_items.createMany({ data: calculadas.map((l) => ({ ...l, pedido_id: nuevo.id })) });

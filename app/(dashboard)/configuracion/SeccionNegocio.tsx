@@ -13,6 +13,7 @@ interface Props {
     direccion: string | null;
     telefono: string | null;
     whatsapp_atencion: string | null;
+    hora_limite_pedidos: string;
   };
   onGuardado: (msg: string) => void;
 }
@@ -26,6 +27,7 @@ export default function SeccionNegocio({ config, onGuardado }: Props) {
   const [whatsappAtencion, setWhatsappAtencion] = useState(
     config.whatsapp_atencion ? formatearCelularCO(config.whatsapp_atencion) : ""
   );
+  const [horaLimite, setHoraLimite] = useState(config.hora_limite_pedidos);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,6 +46,7 @@ export default function SeccionNegocio({ config, onGuardado }: Props) {
           direccion: direccion || null,
           telefono: telefono || null,
           whatsapp_atencion: whatsappAtencion.trim() || null,
+          hora_limite_pedidos: horaLimite,
         }),
       });
       const data = await res.json();
@@ -115,6 +118,19 @@ export default function SeccionNegocio({ config, onGuardado }: Props) {
           <p className="text-xs text-ink-600 mt-1">
             A este número llega el botón &quot;Soy cliente nuevo&quot; del inicio de sesión de la tienda en línea.
             Déjalo vacío para ocultar el botón.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="hora-limite" className="block text-sm font-medium text-ink-800 mb-1.5">
+            Hora límite para recibir pedidos
+          </label>
+          <input id="hora-limite" type="time" required value={horaLimite}
+            onChange={(e) => setHoraLimite(e.target.value)} className={inputClass()} />
+          <p className="text-xs text-ink-600 mt-1">
+            Hora de Colombia. Los pedidos de la tienda para la entrega de mañana que lleguen después de esta hora
+            se aceptan igual, pero el cliente ve un aviso de que haremos lo posible por despacharlos en la ruta y
+            el pedido queda marcado &quot;Fuera de hora&quot;.
           </p>
         </div>
 

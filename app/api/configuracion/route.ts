@@ -1,3 +1,4 @@
+import { normalizarHora } from "@/lib/hora-limite";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, esApiKeyValida } from "@/lib/auth-guard";
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
         direccion: config.direccion,
         telefono: config.telefono,
         whatsapp_atencion: config.whatsapp_atencion,
+        hora_limite_pedidos: config.hora_limite_pedidos,
         hora_recordatorio: config.hora_recordatorio,
         horas_espera_followup: config.horas_espera_followup,
         mensaje_recordatorio: config.mensaje_recordatorio,
@@ -77,6 +79,15 @@ export async function PATCH(request: NextRequest) {
       if (campo in body) {
         camposPermitidos[campo] = body[campo];
       }
+    }
+
+    // Hora límite diaria para recibir pedidos de la entrega siguiente (hora de Colombia)
+    if ("hora_limite_pedidos" in body) {
+      const hora = normalizarHora(typeof body.hora_limite_pedidos === "string" ? body.hora_limite_pedidos : null);
+      if (!hora) {
+        return NextResponse.json({ success: false, error: "La hora límite no es válida (ej: 17:00)." }, { status: 400 });
+      }
+      camposPermitidos.hora_limite_pedidos = hora;
     }
 
     // WhatsApp de atención al cliente (botón "Soy cliente nuevo" de la tienda):

@@ -1,3 +1,4 @@
+import { esFueraDeHora, horaLegible } from "@/lib/hora-limite";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireClienteSession } from "@/lib/tienda-auth";
@@ -89,12 +90,15 @@ export async function POST(request: NextRequest) {
 
     // (d) sede_id y (e) productos activos y precios reales: lógica compartida con el panel
     const sedeElegida = await resolverSedeEntrega(clienteId, sede_id);
+    const config = await prisma.configuracion.findFirst({ select: { hora_limite_pedidos: true } });
+    const fueraDeHora = esFueraDeHora(fecha_entrega, config?.hora_limite_pedidos);
     const { pedido, lineas: lineasCalc, total } = await crearPedidoConPrecios({
       clienteId,
       rutaId: cliente.ruta_id,
       sedeId: sedeElegida?.id ?? null,
       fechaEntrega: fecha_entrega,
       items,
+      fueraDeHora,
     });
 
     // El pedido ya está guardado. Avisamos a n8n (WhatsApp de confirmación)
@@ -109,6 +113,8 @@ export async function POST(request: NextRequest) {
         numero: pedido.id.slice(0, 8).toUpperCase(),
         fecha_entrega,
         total,
+        fuera_de_hora: fueraDeHora,
+        hora_limite: horaLegible(config?.hora_limite_pedidos),
         items: lineasCalc,
         entrega: sedeElegida
           ? {
