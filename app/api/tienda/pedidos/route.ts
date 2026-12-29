@@ -35,6 +35,15 @@ export async function POST(request: NextRequest) {
       where: { id: clienteId, activo: true },
       include: { ruta: true },
     });
+    const credencial = cliente
+      ? await prisma.cliente_credenciales.findUnique({ where: { cliente_id: cliente.id }, select: { cliente_id: true } })
+      : null;
+    if (cliente && !credencial) {
+      return NextResponse.json(
+        { success: false, error: "Antes de pedir debes crear tu contraseña. Recarga la página." },
+        { status: 403 }
+      );
+    }
     if (!cliente) {
       return NextResponse.json(
         { success: false, error: "No autenticado" },

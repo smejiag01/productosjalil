@@ -67,7 +67,7 @@ describe("normalizarWhatsapp", () => {
 
 describe("esquemaLoginTienda", () => {
   it("normaliza el nit al parsear", () => {
-    const r = esquemaLoginTienda.safeParse({ nit: "901.234.567-8" });
+    const r = esquemaLoginTienda.safeParse({ nit: "901.234.567-8", password: "x" });
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.nit).toBe("901234567");
   });
@@ -75,6 +75,11 @@ describe("esquemaLoginTienda", () => {
   it("rechaza un nit vacío", () => {
     expect(esquemaLoginTienda.safeParse({ nit: "   " }).success).toBe(false);
     expect(esquemaLoginTienda.safeParse({}).success).toBe(false);
+  });
+
+  it("exige la contraseña", () => {
+    expect(esquemaLoginTienda.safeParse({ nit: "901234567" }).success).toBe(false);
+    expect(esquemaLoginTienda.safeParse({ nit: "901234567", password: "" }).success).toBe(false);
   });
 });
 

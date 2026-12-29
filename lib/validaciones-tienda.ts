@@ -37,6 +37,7 @@ export const esquemaLoginTienda = z.object({
     .max(40)
     .transform(normalizarNit)
     .refine((v) => v.length > 0, "Ingresa tu NIT o número de documento"),
+  password: z.string().min(1, "Ingresa tu contraseña").max(100),
 });
 
 // Límites defensivos: el navegador es opcional-confiable, así que se acota el

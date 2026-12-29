@@ -73,3 +73,18 @@ export async function obtenerClienteSesion() {
     include: { ruta: true },
   });
 }
+
+/**
+ * true si hay sesión de cliente y todavía usa la clave inicial (su NIT), así
+ * que debe cambiarla. false si ya la cambió o no hay sesión.
+ */
+export async function clienteDebeCambiarClave(): Promise<boolean> {
+  const token = (await cookies()).get(COOKIE_SESION_TIENDA)?.value;
+  const sesion = await leerTokenSesion(token);
+  if (!sesion) return false;
+  const credencial = await prisma.cliente_credenciales.findUnique({
+    where: { cliente_id: sesion.clienteId },
+    select: { cliente_id: true },
+  });
+  return !credencial;
+}

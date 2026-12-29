@@ -87,6 +87,7 @@ model clientes {
   sedes             sedes[]
   visitas           visitas[]
   chats_wpp         chats_wpp[]
+  credencial        cliente_credenciales?
 
   @@index([codigo_mekano], map: "idx_clientes_codigo_mek")
   @@index([nit], map: "idx_clientes_nit")
@@ -564,4 +565,11 @@ model historial_cambios {
 
   @@index([created_at(sort: Desc)], map: "idx_historial_fecha")
   @@index([entidad, entidad_id], map: "idx_historial_entidad")
+}
+
+model cliente_credenciales {
+  cliente_id    String   @id @db.Uuid
+  password_hash String
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+  cliente       clientes @relation(fields: [cliente_id], references: [id], onDelete: Cascade)
 }

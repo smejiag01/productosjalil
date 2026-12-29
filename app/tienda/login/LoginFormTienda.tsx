@@ -16,6 +16,7 @@ export default function LoginFormTienda({
   whatsappAtencion: string | null;
 }) {
   const [nit, setNit] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
 
@@ -28,7 +29,7 @@ export default function LoginFormTienda({
       const respuesta = await fetch("/api/tienda/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nit }),
+        body: JSON.stringify({ nit, password }),
       });
       const resultado = await respuesta.json();
 
@@ -68,6 +69,20 @@ export default function LoginFormTienda({
               value={nit}
               onChange={(e) => setNit(e.target.value)}
               placeholder="Ej: 900123456"
+              required
+              className="h-12"
+            />
+          )}
+        </Field>
+
+        <Field label="Contraseña" required hint="Si es tu primer ingreso, tu contraseña es tu mismo NIT o documento. Luego te pediremos crear una propia.">
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
               className="h-12"
             />

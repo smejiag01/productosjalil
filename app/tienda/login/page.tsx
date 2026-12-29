@@ -27,8 +27,8 @@ export default async function LoginTiendaPage() {
     <AuthCard
       etiqueta="Tienda en línea"
       title="Entrar a la tienda"
-      subtitle="Escribe tu NIT o número de documento para ver tus precios y hacer tu pedido."
-      footer="Ingresa con el NIT o documento registrado en Productos Jalil."
+      subtitle="Escribe tu NIT o documento y tu contraseña para ver tus precios y hacer tu pedido."
+      footer="Tu usuario es el NIT o documento registrado en Productos Jalil."
     >
       <LoginFormTienda whatsappAtencion={whatsapp} />
     </AuthCard>

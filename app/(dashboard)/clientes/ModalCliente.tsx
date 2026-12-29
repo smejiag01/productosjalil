@@ -62,6 +62,23 @@ export default function ModalCliente({
   const [notas, setNotas] = useState(clienteInicial?.notas ?? "");
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState("");
+  const [avisoClave, setAvisoClave] = useState("");
+  const [restableciendo, setRestableciendo] = useState(false);
+
+  async function restablecerClave() {
+    if (!clienteInicial?.id) return;
+    setRestableciendo(true);
+    setAvisoClave("");
+    try {
+      const res = await fetch(`/api/clientes/${clienteInicial.id}/restablecer-clave`, { method: "POST" });
+      const data = await res.json();
+      setAvisoClave(data.success ? "Listo: su contraseña volvió a ser su NIT y deberá cambiarla al entrar." : data.error || "No se pudo restablecer.");
+    } catch {
+      setAvisoClave("Error de conexión");
+    } finally {
+      setRestableciendo(false);
+    }
+  }
   const [cargando, setCargando] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -183,6 +200,19 @@ export default function ModalCliente({
             />
             {errores.nit && (
               <p className="text-danger text-xs mt-1">{errores.nit}</p>
+            )}
+            <p className="text-xs text-ink-600 mt-1">
+              Es el usuario y la contraseña inicial del cliente en la tienda; al primer ingreso debe crear una propia.
+            </p>
+            {esEdicion && clienteInicial?.nit && (
+              <div className="mt-2">
+                <button type="button" onClick={restablecerClave} disabled={restableciendo}
+                  className={buttonClass({ variant: "secondary" })}>
+                  {restableciendo ? <Spinner size="sm" /> : null}
+                  Restablecer contraseña de la tienda
+                </button>
+                {avisoClave && <p className="text-xs text-ink-700 mt-1">{avisoClave}</p>}
+              </div>
             )}
           </div>
 

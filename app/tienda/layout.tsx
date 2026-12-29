@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CartProvider from "./CartContext";
-import { leerCarritoCookie } from "@/lib/tienda-auth";
+import { clienteDebeCambiarClave, leerCarritoCookie } from "@/lib/tienda-auth";
+import ModalCambioClave from "./ModalCambioClave";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,11 @@ export default async function TiendaLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const itemsIniciales = await leerCarritoCookie();
-  return <CartProvider initialItems={itemsIniciales}>{children}</CartProvider>;
+  const [itemsIniciales, debeCambiarClave] = await Promise.all([leerCarritoCookie(), clienteDebeCambiarClave()]);
+  return (
+    <CartProvider initialItems={itemsIniciales}>
+      {children}
+      {debeCambiarClave && <ModalCambioClave />}
+    </CartProvider>
+  );
 }
