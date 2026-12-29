@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import ModalMiClave from "../ModalMiClave";
 import { MarcaPJ } from "@/components/ui/Logo";
 import IconButton from "@/components/ui/IconButton";
-import { LogOut, ShoppingCart } from "@/components/ui/icons";
+import { Lock, LogOut, ShoppingCart } from "@/components/ui/icons";
 
 /**
  * Encabezado fijo de la tienda: sello de la casa, nombre del cliente, ícono de
@@ -20,6 +22,7 @@ export default function EncabezadoTienda({
   onAbrirCarrito: () => void;
   onSalir: () => void;
 }) {
+  const [claveAbierta, setClaveAbierta] = useState(false);
   return (
     <header className="bg-espresso text-white">
       <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4">
@@ -56,11 +59,15 @@ export default function EncabezadoTienda({
               </span>
             )}
           </div>
+          <IconButton variant="inverse" aria-label="Cambiar contraseña" onClick={() => setClaveAbierta(true)}>
+            <Lock aria-hidden="true" className="h-5 w-5" />
+          </IconButton>
           <IconButton variant="inverse" aria-label="Cerrar sesión" onClick={onSalir}>
             <LogOut aria-hidden="true" className="h-5 w-5" />
           </IconButton>
         </div>
       </div>
+      <ModalMiClave open={claveAbierta} onClose={() => setClaveAbierta(false)} />
     </header>
   );
 }
